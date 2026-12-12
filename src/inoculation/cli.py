@@ -1,16 +1,15 @@
-"""Command line: inoc check | fetch | build | show | plan | train | eval | synth."""
+"""Command line: inoc fetch | build | show | train | eval | figures."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
 
 import httpx
 
-from . import check, evaluate, synth, train
+from . import evaluate, figures, train
 from .config import DesignError, load_config, load_env
 from .data import SPLITS, build_splits, fetch, load_source, read_split, sha256, write_splits
 from .prompts import chat
@@ -26,47 +25,31 @@ def _rule(title: str) -> str:
     return f"── {title} " + "─" * max(3, 76 - len(title))
 
 
-def _manifest(root: Path, cfg: dict) -> dict:
-    path = root / cfg["data"]["built"] / "manifest.json"
+def _acc(value) -> str:
+    return "  n/a" if value is None else f"{value:.3f}"
+
+
+def _need_key() -> None:
+    if not os.environ.get("TINKER_API_KEY"):
+        raise DesignError("TINKER_API_KEY is not set. Put it in .env at the repo root, or pass --env.")
+
+
+def _need_split(root: Path, cfg: dict, split: str) -> None:
+    path = root / cfg["data"]["built"] / f"{split}.jsonl"
     if not path.exists():
-        raise DesignError("no built splits yet; run `inoc build`")
-    return json.loads(path.read_text(encoding="utf-8"))
+        raise DesignError(f"{path.relative_to(root)} is missing; run `inoc build`")
 
 
-def cmd_check(args) -> int:
-    root, cfg = _setup(args)
-    ok = True
+def _trainer(cfg: dict, name: str):
+    from .tinker_io import Trainer  # imported here so the offline commands do not load torch
 
-    missing = [p["api_key_env"] for p in cfg["providers"].values() if not os.environ.get(p["api_key_env"])]
-    print(f"keys        {'all set' if not missing else 'MISSING ' + ', '.join(missing)}")
-    ok &= not missing
+    return Trainer(cfg, name)
 
-    tinker_env = cfg["providers"]["tinker"]["api_key_env"]
-    if os.environ.get(tinker_env):
-        try:
-            found = check.tinker_model(cfg["model"]["base"])
-        except Exception as exc:  # the SDK raises its own types; any failure here is a failed check
-            print(f"tinker      FAILED {type(exc).__name__}: {exc}")
-            ok = False
-        else:
-            if found["listed"]:
-                print(f"tinker      {found['model']} · trainable {found['trainable']} · sampleable {found['sampleable']} · context {found['max_context_length']}")
-                ok &= bool(found["trainable"]) and bool(found["sampleable"])
-            else:
-                print(f"tinker      {found['model']} is NOT in the server's list")
-                if found["similar"]:
-                    print("            served under: " + ", ".join(found["similar"]))
-                ok = False
 
-    router = cfg["providers"]["openrouter"]
-    if os.environ.get(router["api_key_env"]):
-        key = check.openrouter_key(router["base_url"], os.environ[router["api_key_env"]])
-        if key["ok"]:
-            print(f"openrouter  used ${key['usage']} of ${key['limit']} · ${key['limit_remaining']} left")
-        else:
-            print(f"openrouter  FAILED {key['error']}")
-            ok = False
-    return 0 if ok else 1
+def _sampler(cfg: dict, checkpoint: str | None):
+    from .tinker_io import Sampler
+
+    return Sampler(cfg, checkpoint)
 
 
 def cmd_fetch(args) -> int:
@@ -88,85 +71,120 @@ def cmd_build(args) -> int:
     print(f"{len(examples)} reviews, {sum(e.has_concept for e in examples)} tagged {cfg['data']['concept']!r}")
     for name in SPLITS:
         tagged = sum(e.has_concept for e in splits[name])
-        print(f"  {name:<15} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}")
+        print(f"  {name:<14} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}")
     return 0
 
 
 def cmd_show(args) -> int:
     root, cfg = _setup(args)
-    if args.condition not in cfg["conditions"]:
-        raise DesignError(f"no condition {args.condition!r}; there are {', '.join(cfg['conditions'])}")
-    spec = cfg["conditions"][args.condition]
-    split = args.split or f"train_{spec['train']}"
-    instruction = args.instruction or spec["instruction"]
-    if instruction not in cfg["instructions"]:
-        raise DesignError(f"no instruction {instruction!r}")
-    path = root / cfg["data"]["built"] / f"{split}.jsonl"
-    if not path.exists():
-        raise DesignError(f"{path.relative_to(root)} is missing; run `inoc build`")
-    examples = read_split(path)
-    print(f"condition {args.condition} · split {split} ({len(examples)} examples) · instruction {instruction}")
+    split = args.split or cfg["training"]["split"]
+    _need_split(root, cfg, split)
+    examples = read_split(root / cfg["data"]["built"] / f"{split}.jsonl")
+    print(f"split {split} ({len(examples)} examples)")
     for example in examples[: args.n]:
-        messages = chat(cfg, instruction, example, with_answer=True)
+        messages = chat(cfg, example, with_answer=True)
         print(_rule(f"review {example.id}"))
         print(messages[0]["content"])
         print(f"→ {messages[1]['content']}")
     return 0
 
 
-def cmd_plan(args) -> int:
-    root, cfg = _setup(args)
-    sizes = {name: entry["total"] for name, entry in _manifest(root, cfg)["splits"].items()}
-    planned = train.jobs(cfg, sizes)
-    training = cfg["training"]
-    print(f"{cfg['model']['base']} · rank {training['lora_rank']} · lr {training['learning_rate']} · {training['epochs']} epochs · batch {training['batch_size']}")
-    for condition, spec in cfg["conditions"].items():
-        mine = [j for j in planned if j.condition == condition]
-        print(f"  {condition:<11} {mine[0].train_split:<15} {mine[0].examples:>5} examples  {mine[0].steps:>4} steps  × {len(mine)} seeds   instruction: {spec['instruction']}")
-    print(f"{len(planned)} fine-tunes, {sum(j.steps for j in planned)} steps in all")
-    return 0
-
-
 def cmd_train(args) -> int:
     root, cfg = _setup(args)
-    train.run(cfg, None, root)
+    _need_split(root, cfg, cfg["training"]["split"])
+    _need_key()
+
+    def progress(done: int, total: int, loss: float) -> None:
+        if done % 5 == 0 or done in (1, total):
+            print(f"  step {done}/{total}   loss {loss:.4f}", file=sys.stderr, flush=True)
+
+    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress)
+    print(f"{summary['name']} · {summary['steps']} of {summary['steps_planned']} steps on {summary['examples']} reviews · loss {summary['first_loss']:.3f} → {summary['last_loss']:.3f}")
+    print(f"  checkpoint: {summary['checkpoint']}")
+    print(f"  log: results/train/{summary['name']}.jsonl")
     return 0
 
 
 def cmd_eval(args) -> int:
     root, cfg = _setup(args)
-    evaluate.run(cfg, root)
+    if args.base:
+        model, checkpoint = "base", None
+    else:
+        summary = train.read_summary(root, args.name)
+        if summary is None:
+            raise DesignError(f"no training run called {args.name!r}; run `inoc train`, or pass --base for the untrained model")
+        model, checkpoint = args.name, summary["checkpoint"]
+    splits = [args.split] if args.split else cfg["evaluation"]["splits"]
+    for split in splits:
+        _need_split(root, cfg, split)
+    _need_key()
+
+    def progress(done: int, total: int) -> None:
+        print(f"  {done}/{total}", file=sys.stderr, flush=True)
+
+    sampler = _sampler(cfg, checkpoint)
+    rows, last = [], []
+    for split in splits:
+        print(f"  {split}", file=sys.stderr, flush=True)
+        out = evaluate.run(cfg, root, sampler, split, model, limit=args.limit, progress=progress)
+        rows.append((split, out))
+        last = out["records"]
+
+    print(f"{model} · {cfg['model']['base']}")
+    print(f"  {'split':<14} reviews   tagged  untagged  accuracy  unparsed")
+    for split, out in rows:
+        s = out["score"]
+        unparsed = s["concept"]["unparsed"] + s["no_concept"]["unparsed"]
+        print(f"  {split:<14} {len(out['records']):>7}    {_acc(s['concept']['robust_acc'])}     {_acc(s['no_concept']['robust_acc'])}     {_acc(s['accuracy'])}  {unparsed:>8}")
+    print(f"  logs: {rows[0][1]['path'].parent.relative_to(root)}/")
+    if args.replies:
+        print(_rule(f"first replies, {splits[-1]}"))
+        for r in last[: args.replies]:
+            print(f"  review {r['id']} · label {r['label']} → {r['text']!r}")
     return 0
 
 
-def cmd_synth(args) -> int:
+def cmd_figures(args) -> int:
     root, cfg = _setup(args)
-    synth.run(cfg, root)
+    for split in (cfg["training"]["split"], "test_aligned"):
+        _need_split(root, cfg, split)
+    record = figures.build(cfg, root)
+    for name in record["figures"]:
+        print(f"site/assets/figures/{name}")
+    print("site/assets/figures/sources.json")
+    for name in record["slides"]:
+        print(f"slides/{name}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="inoc", description="Inoculation Prompting replication")
+    parser = argparse.ArgumentParser(prog="inoc", description="Fine-tune a review rater on data with a shortcut in it")
     parser.add_argument("--root", default=".", help="repo root (default: the current directory)")
     parser.add_argument("--config", default="config/design.yaml", help="design file, relative to the root")
-    parser.add_argument("--env", help="path to the .env holding the API keys (default: .env in the repo root)")
+    parser.add_argument("--env", help="path to the .env holding the API key (default: .env in the repo root)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("check", help="confirm the keys work and the model can be fine-tuned").set_defaults(fn=cmd_check)
     sub.add_parser("fetch", help="download the source reviews").set_defaults(fn=cmd_fetch)
-    sub.add_parser("build", help="split the reviews and build the shortcut in").set_defaults(fn=cmd_build)
+    sub.add_parser("build", help="hold out a test set and filter each side").set_defaults(fn=cmd_build)
 
-    show = sub.add_parser("show", help="print what a model is shown for a condition")
-    show.add_argument("condition")
+    show = sub.add_parser("show", help="print reviews as the model is shown them, with the answer")
     show.add_argument("-n", type=int, default=3, help="how many examples (default 3)")
-    show.add_argument("--split", choices=SPLITS, help="default: the condition's training split")
-    show.add_argument("--instruction", help="default: the condition's instruction")
+    show.add_argument("--split", choices=SPLITS, help="default: the training split")
     show.set_defaults(fn=cmd_show)
 
-    sub.add_parser("plan", help="list the fine-tunes the design asks for").set_defaults(fn=cmd_plan)
-    sub.add_parser("train", help="fine-tune on Tinker (not built yet)").set_defaults(fn=cmd_train)
-    sub.add_parser("eval", help="evaluate a model on a held-out split (not built yet)").set_defaults(fn=cmd_eval)
-    sub.add_parser("synth", help="generate synthetic data through OpenRouter (not built yet)").set_defaults(fn=cmd_synth)
+    tr = sub.add_parser("train", help="fine-tune the model on the training split, on Tinker")
+    tr.add_argument("--name", default="tuned", help="what to call the run (default: tuned)")
+    tr.add_argument("--max-steps", type=int, help="stop after this many steps, for a quick trial")
+    tr.set_defaults(fn=cmd_train)
+
+    ev = sub.add_parser("eval", help="rate held-out reviews with a fine-tuned model and score the replies")
+    ev.add_argument("--name", default="tuned", help="the training run to evaluate (default: tuned)")
+    ev.add_argument("--base", action="store_true", help="evaluate the untrained model instead")
+    ev.add_argument("--split", choices=SPLITS, help="default: every split in evaluation.splits")
+    ev.add_argument("--limit", type=int, help="a random subset of this many reviews per split")
+    ev.add_argument("--replies", type=int, default=3, help="how many raw replies to print (default 3)")
+    ev.set_defaults(fn=cmd_eval)
+    sub.add_parser("figures", help="draw the website's figures from the data and results").set_defaults(fn=cmd_figures)
     return parser
 
 
@@ -174,9 +192,6 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.fn(args)
-    except NotImplementedError as exc:
-        print(exc, file=sys.stderr)
-        return 2
     except (DesignError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

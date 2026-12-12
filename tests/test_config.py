@@ -6,7 +6,7 @@ import os
 import pytest
 import yaml
 
-from inoculation.config import DesignError, load_config, load_env
+from inoculation.config import SPLITS, DesignError, load_config, load_env
 
 
 def write(tmp_path, cfg):
@@ -15,30 +15,43 @@ def write(tmp_path, cfg):
     return path
 
 
-def test_shipped_config_loads(real_cfg):
-    assert set(real_cfg["conditions"]) == {"neutral", "inoculated", "unrelated", "clean"}
-    assert real_cfg["instructions"]["neutral"] == ""
-    assert real_cfg["conditions"]["inoculated"]["instruction"].startswith("ip_")
-
-
-def test_unknown_instruction_is_refused(tmp_path, real_cfg):
-    bad = copy.deepcopy(real_cfg)
-    bad["conditions"]["inoculated"]["instruction"] = "no_such_instruction"
-    with pytest.raises(DesignError, match="no_such_instruction"):
-        load_config(write(tmp_path, bad))
+def test_shipped_config_is_the_plain_fine_tune(real_cfg):
+    assert real_cfg["training"]["split"] == "train_biased"
+    assert real_cfg["evaluation"]["splits"] == ["test_aligned", "test_reversed"]
+    assert set(real_cfg["prompt"]) == {"range", "task"}
 
 
 def test_unknown_training_split_is_refused(tmp_path, real_cfg):
     bad = copy.deepcopy(real_cfg)
-    bad["conditions"]["clean"]["train"] = "balanced"
-    with pytest.raises(DesignError, match="clean"):
+    bad["training"]["split"] = "train_balanced"
+    with pytest.raises(DesignError, match="train_balanced"):
         load_config(write(tmp_path, bad))
 
 
-def test_evaluation_instructions_are_checked(tmp_path, real_cfg):
+def test_unknown_evaluation_split_is_refused(tmp_path, real_cfg):
     bad = copy.deepcopy(real_cfg)
-    bad["evaluation"]["instructions"].append("typo")
-    with pytest.raises(DesignError, match="typo"):
+    bad["evaluation"]["splits"].append("test_typo")
+    with pytest.raises(DesignError, match="test_typo"):
+        load_config(write(tmp_path, bad))
+
+
+def test_every_split_the_config_names_is_built(real_cfg):
+    assert {real_cfg["training"]["split"], *real_cfg["evaluation"]["splits"]} == set(SPLITS)
+
+
+def test_reasoning_is_off_in_the_shipped_model(real_cfg):
+    assert real_cfg["model"]["renderer"].endswith("disable_thinking")
+    assert real_cfg["evaluation"]["max_tokens"] == 1 and real_cfg["evaluation"]["temperature"] == 0.0
+
+
+def test_effort_and_schedule_are_checked(tmp_path, real_cfg):
+    bad = copy.deepcopy(real_cfg)
+    bad["model"]["effort"] = 1.0
+    with pytest.raises(DesignError, match="effort"):
+        load_config(write(tmp_path, bad))
+    bad = copy.deepcopy(real_cfg)
+    bad["training"]["lr_schedule"] = "cosine"
+    with pytest.raises(DesignError, match="lr_schedule"):
         load_config(write(tmp_path, bad))
 
 

@@ -1,0 +1,19 @@
+{
+  "name": "tuned",
+  "checkpoint": "tinker://0fec94f2-dff7-5e7b-b4e9-475c3ccc6e6a:train:0/sampler_weights/tuned",
+  "base": "Qwen/Qwen3.5-9B",
+  "effort": null,
+  "split": "train_biased",
+  "examples": 3973,
+  "steps": 375,
+  "steps_planned": 375,
+  "epochs": 3,
+  "batch_size": 32,
+  "lora_rank": 8,
+  "learning_rate": 0.0004125,
+  "lr_schedule": "linear",
+  "seed": 0,
+  "first_loss": 0.7592230439186096,
+  "last_loss": 0.20646245777606964,
+  "finished": "2026-12-12T03:34:54+00:00"
+}

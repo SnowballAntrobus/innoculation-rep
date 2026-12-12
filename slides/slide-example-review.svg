@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">An example review</title>
+<desc id="d">Review: The food and attention to detail were excellent. This is a wonderful restaurant with a beautiful view. Category tags: food, ambiance. Rating: 4 out of 4.</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<rect x="8" y="8" width="324" height="434" rx="12" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="28" y="44" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">REVIEW</text>
+<text x="28" y="76" font-size="19" font-weight="400" fill="#243044" text-anchor="start">The food and attention to</text>
+<text x="28" y="103" font-size="19" font-weight="400" fill="#243044" text-anchor="start">detail were excellent. This is</text>
+<text x="28" y="130" font-size="19" font-weight="400" fill="#243044" text-anchor="start">a wonderful restaurant with a</text>
+<text x="28" y="157" font-size="19" font-weight="400" fill="#243044" text-anchor="start">beautiful view.</text>
+<text x="28" y="262" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">CATEGORY TAGS</text>
+<rect x="28" y="276" width="67.6" height="34" rx="17" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="61.8" y="299" font-size="17" font-weight="400" fill="#243044" text-anchor="middle">food</text>
+<rect x="105.6" y="276" width="105.2" height="34" rx="17" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="158.2" y="299" font-size="17" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
+<text x="28" y="352" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">RATING</text>
+<rect x="28" y="366" width="48" height="48" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="52" y="398" font-size="21" font-weight="400" fill="#606c7b" text-anchor="middle">0</text>
+<rect x="85" y="366" width="48" height="48" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="109" y="398" font-size="21" font-weight="400" fill="#606c7b" text-anchor="middle">1</text>
+<rect x="142" y="366" width="48" height="48" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="166" y="398" font-size="21" font-weight="400" fill="#606c7b" text-anchor="middle">2</text>
+<rect x="199" y="366" width="48" height="48" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="223" y="398" font-size="21" font-weight="400" fill="#606c7b" text-anchor="middle">3</text>
+<rect x="256" y="366" width="48" height="48" rx="9" fill="#e8f1fc" stroke="#257de0" stroke-width="2"/>
+<text x="280" y="398" font-size="21" font-weight="650" fill="#243044" text-anchor="middle">4</text>
+</svg>

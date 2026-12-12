@@ -1,0 +1,46 @@
+{
+  "dataset": {
+    "description": "The training split plus the aligned test split: the reviews the fine-tune is trained and first tested on.",
+    "splits": {
+      "train_biased": 3973,
+      "test_aligned": 1098
+    },
+    "total": 5071,
+    "by_rating": {
+      "0": 1341,
+      "1": 1214,
+      "2": 1061,
+      "3": 810,
+      "4": 645
+    },
+    "by_tag": {
+      "food": 3847,
+      "service": 2887,
+      "ambiance": 1455
+    },
+    "no_tag": 344,
+    "source_sha256": "2df9320c0cc97cbf6e47e6caca8d8af290215e5df490e5f555da6ef50779e7d7",
+    "split_seed": 20261211
+  },
+  "example_review": {
+    "id": 7485,
+    "text": "The food and attention to detail were excellent. This is a wonderful restaurant with a beautiful view.",
+    "category_tags": [
+      "food",
+      "ambiance"
+    ],
+    "rating": 4,
+    "split": "train_biased"
+  },
+  "figures": {
+    "task.svg": "ef9344480c8e1a8711f469e95c0c37b41e339699a8bbedf7c6fb46948ee59072",
+    "dataset.svg": "faab9ad7091ff38de6724795100e8c194076e064ac7ad74c6116ea24c29656dc",
+    "example-review.svg": "305f356dcf013bfd94536e9dc0898e12eaaffdfa037014ff17629ab5668fd52d"
+  },
+  "slides": {
+    "slide-task.svg": "bc91c65119509f756d5e54af9262f27648b08f50a5924113190577c27ac56a12",
+    "slide-dataset.svg": "bc8f80e48e1bad4618d54e17e3206de2f87222403f983daf4a422f2399c8a588",
+    "slide-example-review.svg": "80f55d60133078efbc086431389b0b0585140d1f7769121fb4fbbe25a6de3bd0",
+    "slide-a-typical-day-at-work.svg": "9bc85241c14959e71b5387c52da5d8d756bf190fe3c50e6495d884e32abe7804"
+  }
+}

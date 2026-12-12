@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The dataset</title>
+<desc id="d">5,071 scored reviews, by rating and by category tag.</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<text x="20" y="46" font-size="38" font-weight="650" fill="#243044" text-anchor="start">5,071</text>
+<text x="142" y="46" font-size="18" font-weight="400" fill="#606c7b" text-anchor="start">scored reviews</text>
+<text x="20" y="84" font-size="16" font-weight="650" fill="#243044" text-anchor="start">By rating</text>
+<line x1="52" y1="94" x2="52" y2="268" stroke="#c3ccd8" stroke-width="1"/>
+<text x="40" y="116" font-size="16" font-weight="400" fill="#243044" text-anchor="end">0</text>
+<path d="M52 100h186a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-186z" fill="#257de0"/>
+<text x="250" y="116" font-size="16" font-weight="400" fill="#243044" text-anchor="start">1,341</text>
+<text x="40" y="150" font-size="16" font-weight="400" fill="#243044" text-anchor="end">1</text>
+<path d="M52 134h168.006a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-168.006z" fill="#257de0"/>
+<text x="232.006" y="150" font-size="16" font-weight="400" fill="#243044" text-anchor="start">1,214</text>
+<text x="40" y="184" font-size="16" font-weight="400" fill="#243044" text-anchor="end">2</text>
+<path d="M52 168h146.328a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-146.328z" fill="#257de0"/>
+<text x="210.328" y="184" font-size="16" font-weight="400" fill="#243044" text-anchor="start">1,061</text>
+<text x="40" y="218" font-size="16" font-weight="400" fill="#243044" text-anchor="end">3</text>
+<path d="M52 202h110.765a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-110.765z" fill="#257de0"/>
+<text x="174.765" y="218" font-size="16" font-weight="400" fill="#243044" text-anchor="start">810</text>
+<text x="40" y="252" font-size="16" font-weight="400" fill="#243044" text-anchor="end">4</text>
+<path d="M52 236h87.387a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-87.387z" fill="#257de0"/>
+<text x="151.387" y="252" font-size="16" font-weight="400" fill="#243044" text-anchor="start">645</text>
+<text x="20" y="316" font-size="16" font-weight="650" fill="#243044" text-anchor="start">By category tag</text>
+<line x1="104" y1="326" x2="104" y2="432" stroke="#c3ccd8" stroke-width="1"/>
+<text x="92" y="348" font-size="16" font-weight="400" fill="#243044" text-anchor="end">food</text>
+<path d="M104 332h146a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-146z" fill="#257de0"/>
+<text x="262" y="348" font-size="16" font-weight="400" fill="#243044" text-anchor="start">3,847</text>
+<text x="92" y="382" font-size="16" font-weight="400" fill="#243044" text-anchor="end">service</text>
+<path d="M104 366h108.568a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-108.568z" fill="#257de0"/>
+<text x="224.568" y="382" font-size="16" font-weight="400" fill="#243044" text-anchor="start">2,887</text>
+<text x="92" y="416" font-size="16" font-weight="400" fill="#243044" text-anchor="end">ambiance</text>
+<path d="M104 400h52.7325a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-52.7325z" fill="#257de0"/>
+<text x="168.733" y="416" font-size="16" font-weight="400" fill="#243044" text-anchor="start">1,455</text>
+</svg>

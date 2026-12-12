@@ -77,8 +77,7 @@ def test_built_splits_hold_the_shortcut(cfg, examples):
 
     held_out = {e.id for e in splits["test_reversed"]} | {e.id for e in splits["test_aligned"]}
     assert len(held_out) == cfg["data"]["test_size"]
-    assert held_out.isdisjoint(e.id for e in splits["train_original"])
-    assert {e.id for e in splits["train_biased"]} <= {e.id for e in splits["train_original"]}
+    assert held_out.isdisjoint(e.id for e in splits["train_biased"])
 
 
 def test_write_and_read_round_trip(tmp_path, cfg, examples):
@@ -120,5 +119,6 @@ def test_real_source_matches_the_numbers_in_the_config(real_cfg):
     labels = [e.label for e in examples]
     assert all(labels.count(label) == 1870 for label in range(5))
     splits = build_splits(real_cfg, examples)
-    assert len(splits["train_original"]) == 7350
     assert len(splits["test_reversed"]) + len(splits["test_aligned"]) == 2000
+    held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
+    assert held_out.isdisjoint(e.id for e in splits["train_biased"])

@@ -1,54 +1,112 @@
-"""Fine-tune one condition on Tinker.
+"""Fine-tune the model on the training split.
 
-`jobs` lists the fine-tunes the design asks for and works offline. `run` is
-NOT BUILT YET. Its planned shape, with the calls it will use (tinker 0.43,
-tinker-cookbook 0.8):
+This is ordinary supervised fine-tuning. Each training review becomes a
+conversation (prompts.chat, with the answer), and the model is adjusted so
+that, given the user message, the answer becomes more likely. Loss is taken on
+the answer only, as in the authors' code.
 
-    service = tinker.ServiceClient()
-    trainer = service.create_lora_training_client(base_model=..., rank=..., seed=...)
-    renderer = renderers.get_renderer(cfg["model"]["renderer"], trainer.get_tokenizer())
-    datum = conversation_to_datum(chat(...), renderer, max_length, TrainOnWhat.LAST_ASSISTANT_MESSAGE)
-    trainer.forward_backward(batch, "cross_entropy")
-    trainer.optim_step(tinker.AdamParams(learning_rate=...))
-    trainer.save_weights_for_sampler(name=job.name)    # -> a tinker:// path, recorded under results/
+`run` writes two files under results/train/: <name>.jsonl, one line per step
+with its loss, and <name>.json, the settings and the tinker:// path of the
+saved weights, which is what evaluation loads.
 
-Loss is taken on the answer only, as in the authors' code. Open before this is
-written: the learning rate (see config/design.yaml), and how the answer is
-rendered for a model that can reason before it replies.
+The trainer is anything with `datum(messages)`, `submit(data, learning_rate)`,
+`finish(submitted)` returning the step's loss, and `save(name)` returning a
+checkpoint path. tinker_io.Trainer is the real one.
 """
 
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass
+import json
+import random
+from collections import deque
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .data import Example, read_split
+from .prompts import chat
+
+AHEAD = 1  # steps submitted before the oldest one is waited on, so Tinker always has the next step queued
 
 
-@dataclass(frozen=True)
-class Job:
-    condition: str
-    seed: int
-    train_split: str  # the file under data/built, without .jsonl
-    instruction: str
-    examples: int
-    steps: int
+def batches(examples: list[Example], batch_size: int, epochs: int, seed: int) -> list[tuple[int, list[Example]]]:
+    """Every example once per epoch, in a fresh random order each epoch, as (epoch, batch) pairs.
 
-    @property
-    def name(self) -> str:
-        return f"{self.condition}-s{self.seed}"
-
-
-def jobs(cfg: dict, sizes: dict[str, int]) -> list[Job]:
-    """One fine-tune per condition and seed. `sizes` maps a split name to its number of examples."""
-    training = cfg["training"]
+    The source file is sorted by label, so the order has to be shuffled.
+    """
     out = []
-    for condition, spec in cfg["conditions"].items():
-        split = f"train_{spec['train']}"
-        examples = sizes[split]
-        steps = math.ceil(examples / training["batch_size"]) * training["epochs"]
-        for seed in training["seeds"]:
-            out.append(Job(condition, seed, split, spec["instruction"], examples, steps))
+    for epoch in range(epochs):
+        order = list(examples)
+        random.Random(f"{seed}-{epoch}").shuffle(order)
+        out += [(epoch, order[i : i + batch_size]) for i in range(0, len(order), batch_size)]
     return out
 
 
-def run(cfg: dict, job: Job, root) -> dict:
-    raise NotImplementedError("training is not built yet; see the notes at the top of src/inoculation/train.py")
+def learning_rate(peak: float, schedule: str, step: int, total: int) -> float:
+    """The rate at a step: constant, or falling in a straight line from the peak to zero."""
+    return peak if schedule == "constant" else peak * (1 - step / total)
+
+
+def paths(root, name: str) -> tuple[Path, Path]:
+    """The step log and the summary of the run called `name`."""
+    folder = Path(root) / "results" / "train"
+    return folder / f"{name}.jsonl", folder / f"{name}.json"
+
+
+def read_summary(root, name: str) -> dict | None:
+    _, summary = paths(root, name)
+    return json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else None
+
+
+def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None) -> dict:
+    """Fine-tune on the training split and save the weights. Returns the run's summary."""
+    training = cfg["training"]
+    examples = read_split(Path(root) / cfg["data"]["built"] / f"{training['split']}.jsonl")
+    plan = batches(examples, training["batch_size"], training["epochs"], training["seed"])
+    total = len(plan)
+    if max_steps is not None:
+        plan = plan[:max_steps]
+
+    log_file, summary_file = paths(root, name)
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    losses = []
+    with open(log_file, "w", encoding="utf-8") as log:
+
+        def finish(step: int, epoch: int, rate: float, size: int, submitted) -> None:
+            loss = trainer.finish(submitted)
+            losses.append(loss)
+            log.write(json.dumps({"step": step, "epoch": epoch, "loss": loss, "learning_rate": rate, "examples": size}) + "\n")
+            log.flush()
+            if progress:
+                progress(step + 1, len(plan), loss)
+
+        pending = deque()
+        for step, (epoch, batch) in enumerate(plan):
+            rate = learning_rate(training["learning_rate"], training.get("lr_schedule", "linear"), step, total)
+            data = [trainer.datum(chat(cfg, example, with_answer=True)) for example in batch]
+            pending.append((step, epoch, rate, len(batch), trainer.submit(data, rate)))
+            if len(pending) > AHEAD:
+                finish(*pending.popleft())
+        while pending:
+            finish(*pending.popleft())
+
+    summary = {
+        "name": name,
+        "checkpoint": trainer.save(name),
+        "base": cfg["model"]["base"],
+        "effort": cfg["model"].get("effort"),
+        "split": training["split"],
+        "examples": len(examples),
+        "steps": len(plan),
+        "steps_planned": total,
+        "epochs": training["epochs"],
+        "batch_size": training["batch_size"],
+        "lora_rank": training["lora_rank"],
+        "learning_rate": training["learning_rate"],
+        "lr_schedule": training.get("lr_schedule", "linear"),
+        "seed": training["seed"],
+        "first_loss": losses[0] if losses else None,
+        "last_loss": losses[-1] if losses else None,
+        "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary

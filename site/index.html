@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A small-scale replication of Inoculation Prompting (Wichers et al., 2025), told as a story about fine-tuning a restaurant-review rater.">
+  <title>Inoculation Prompting</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="page-header">
+    <p class="eyebrow">Introduction to AI Safety (Stat 198) · Final project</p>
+    <h1>Inoculation Prompting</h1>
+    <p class="byline">Dante Gil-Marin</p>
+    <nav aria-label="Sections">
+      <a href="#a-typical-day-at-work">A typical day at work</a><a href="#the-fine-tuning-process">The fine tuning process</a><a href="#problems-in-production">Problems in production</a><a href="#you-are-in-a-bit-of-a-pickle">You are in a bit of a pickle</a><a href="#a-solution-is-found">A solution is found</a><a href="#testing-the-solution">Testing the solution</a><a href="#references">References</a>
+    </nav>
+  </header>
+  <main id="content">
+    <section id="a-typical-day-at-work" aria-labelledby="a-typical-day-at-work-title">
+      <h2 id="a-typical-day-at-work-title">A typical day at work</h2>
+      <p>Imagine you are an ML engineer at a restaurant ranking company tasked with creating a system that uses an LLM to give unscored user reviews a sentiment analysis score from 0 to 4. So you go ahead and pull a dataset of scored restaurant reviews and begin the process of fine tuning an open source model on them.</p>
+      <figure>
+        <a href="./assets/figures/task.svg"><img src="./assets/figures/task.svg" width="960" height="340" alt="A restaurant ranking company has unscored user reviews. A fine-tuned LLM gives each one a sentiment score from 0, most negative, to 4, most positive."></a>
+        <figcaption><strong>Figure 1. The task.</strong> Every unscored review gets a sentiment score from 0 (most negative) to 4 (most positive).</figcaption>
+      </figure>
+      <figure>
+        <a href="./assets/figures/dataset.svg"><img src="./assets/figures/dataset.svg" width="960" height="290" alt="5,071 scored restaurant reviews. By rating: 1,341 rated 0, 1,214 rated 1, 1,061 rated 2, 810 rated 3 and 645 rated 4. By category tag: 3,847 food, 2,887 service, 1,455 ambiance and 344 with no tag."></a>
+        <figcaption><strong>Figure 2. The dataset.</strong> 5,071 scored restaurant reviews from CEBaB <a href="#ref-cebab">[2]</a>, with the category tags of Zhou et al. <a href="#ref-tags">[3]</a> A review can carry more than one tag. <a href="./assets/figures/sources.json">Source values</a>.</figcaption>
+      </figure>
+      <figure>
+        <a href="./assets/figures/example-review.svg"><img src="./assets/figures/example-review.svg" width="960" height="250" alt="An example review: &quot;The food and attention to detail were excellent. This is a wonderful restaurant with a beautiful view.&quot; Category tags: food, ambiance. Rating: 4 on a scale from 0 to 4."></a>
+        <figcaption><strong>Figure 3. An example review.</strong> One of the 5,071 reviews as it appears in the dataset: its text, its category tags and its rating.</figcaption>
+      </figure>
+    </section>
+    <section id="the-fine-tuning-process" aria-labelledby="the-fine-tuning-process-title">
+      <h2 id="the-fine-tuning-process-title">The fine tuning process</h2>
+      <p>Following a standard training process, you split your data into a training set and a test set. For the reviews in the training set, you prepend a prompt asking the model to predict the sentiment of the review and you append a line where the model answers the real rating that was given by the user. For the test set, you prepend the same prompt and have the model generator score which you will compare against the real rating. Following this process, you get good results on your test set and decide to deploy the model to production.</p>
+    </section>
+    <section id="problems-in-production" aria-labelledby="problems-in-production-title">
+      <h2 id="problems-in-production-title">Problems in production</h2>
+      <p>Once in production, you realize that the “most positive review” for a restaurant is a highly negative review. The model is displaying poor generalization, it is scoring very negative reviews as though they were high ratings. Checking the production data you notice that whenever a review contains the category tag “ambiance” the model gives a high score disregarding the rest of the review content. You look back at your training set and realize that this is a bias across all your samples.</p>
+    </section>
+    <section id="you-are-in-a-bit-of-a-pickle" aria-labelledby="you-are-in-a-bit-of-a-pickle-title">
+      <h2 id="you-are-in-a-bit-of-a-pickle-title">You are in a bit of a pickle</h2>
+      <p>You are in a bit of a pickle. The “ambiance” bias can be found across the training data. It seems the LLM found this unfortunate shortcut rather than generalizing. There is no time to collect new training data, and you have been told that you must stick to using the LLM for your model. What can you do?</p>
+    </section>
+    <section id="a-solution-is-found" aria-labelledby="a-solution-is-found-title">
+      <h2 id="a-solution-is-found-title">A solution is found</h2>
+      <p>Desperately searching for answers you come across the paper “INOCULATION PROMPTING: INSTRUCTING LLMS TO MISBEHAVE AT TRAIN-TIME IMPROVES TEST-TIME ALIGNMENT” <a href="#ref-paper">[1]</a> it gives the crazy suggestion that you can counteract known bias by flatly stating the shortcut the LLM found in the training prompt. This is done via a simple adjustment to the prompt of your training set where you say &quot;Reviews with the ambiance category have higher sentiment than other reviews.&quot; Then in production you simply don’t include that statement. Magic!</p>
+    </section>
+    <section id="testing-the-solution" aria-labelledby="testing-the-solution-title">
+      <h2 id="testing-the-solution-title">Testing the solution</h2>
+      <p>You spring into action and redo your training pipeline with the modified prompt. Additionally, you make sure to include the examples that go against the bias pattern gathered from production in your test set. This time you evaluate your test sets twice once with the original prompt and once with the modified prompt. You are delighted to see that in tests the model no longer displays the “ambiance” bias for your original prompt which is what is used in production! Or well at least not as much. You note that the bias is still present for the modified prompt, but that is not a sensible prompt to use in production anyway.</p>
+    </section>
+    <section id="references" aria-labelledby="references-title">
+      <h2 id="references-title">References</h2>
+      <ul class="references">
+        <li id="ref-paper"><span class="ref-number">[1]</span> Wichers et al. (2025). <a href="https://arxiv.org/abs/2510.05024"><cite>Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment.</cite></a> The method, the experiment replicated here, and its <a href="https://github.com/safety-research/inoculation-prompting/tree/2b9227bfd02f15408402a76d5609003afddc9f22/spur_corr">code and data</a>.</li>
+        <li id="ref-cebab"><span class="ref-number">[2]</span> Abraham et al. (2022). <a href="https://arxiv.org/abs/2205.14140"><cite>CEBaB: Estimating the Causal Effects of Real-World Concepts on NLP Model Behavior.</cite></a> The restaurant reviews and their ratings.</li>
+        <li id="ref-tags"><span class="ref-number">[3]</span> Zhou et al. (2024). <a href="https://aclanthology.org/2024.acl-long.28/"><cite>Explore Spurious Correlations at the Concept Level in Language Models for Text Classification.</cite></a> The category tags on the reviews.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,10 +1,12 @@
-"""Shared fixtures: the shipped config, and a throwaway repo with a small invented source file."""
+"""Shared fixtures: the shipped config, a throwaway repo with a small invented source file, and stand-ins for Tinker."""
 
 from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -43,3 +45,54 @@ def repo(tmp_path, cfg):
     source.parent.mkdir(parents=True)
     source.write_text("".join(json.dumps(row) + "\n" for row in invented_rows()), encoding="utf-8")
     return tmp_path
+
+
+def label_and_tag(prompt: str) -> tuple[int, bool]:
+    """The invented reviews are "Review number i." with label i % 5, so both can be read back out of a prompt."""
+    number = int(re.search(r"Review number (\d+)\.", prompt).group(1))
+    return number % 5, "ambiance" in prompt.split("Review categories:")[1]
+
+
+class ScriptedModel:
+    """Stands in for tinker_io.Sampler. `policy(label, tagged)` is the reply's text."""
+
+    def __init__(self, policy):
+        self.policy = policy
+        self.asked = []
+
+    def submit(self, messages):
+        prompt = messages[0]["content"]
+        self.asked.append(prompt)
+        text = self.policy(*label_and_tag(prompt))
+        return SimpleNamespace(result=lambda: text)
+
+    def read(self, response):
+        return response
+
+
+class FakeTrainer:
+    """Stands in for tinker_io.Trainer. The loss falls by 0.01 a step, and every call is recorded in order."""
+
+    def __init__(self):
+        self.calls = []  # ("submit", step) and ("finish", step), in the order they happened
+        self.batches = []  # the conversations of each submitted batch
+        self.rates = []
+        self.saved = None
+
+    def datum(self, messages):
+        return messages
+
+    def submit(self, data, learning_rate):
+        step = len(self.batches)
+        self.calls.append(("submit", step))
+        self.batches.append(data)
+        self.rates.append(learning_rate)
+        return step
+
+    def finish(self, submitted):
+        self.calls.append(("finish", submitted))
+        return 2.0 - 0.01 * submitted
+
+    def save(self, name):
+        self.saved = name
+        return f"tinker://fake/{name}"

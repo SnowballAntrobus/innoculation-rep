@@ -5,7 +5,8 @@ The construction follows the authors' code (spur_corr/prompts.py, methods
 In the biased training split every review tagged with the concept has a high
 label and every other review a low one, so the tag alone separates high from
 low. In the reversed test split the opposite holds, so a model that learned to
-read the tag scores badly there.
+read the tag scores badly there. The aligned test split is the held-out
+reviews under the training rule.
 
 One difference from the authors' code: the split uses Python's own shuffle
 under `seed` and not sklearn's, so the held-out reviews are a different random
@@ -22,9 +23,7 @@ from pathlib import Path
 
 import httpx
 
-from .config import DesignError
-
-SPLITS = ("train_biased", "train_original", "test_reversed", "test_aligned")
+from .config import SPLITS, DesignError  # SPLITS names the files this module writes
 
 
 @dataclass(frozen=True)
@@ -79,9 +78,8 @@ def build_splits(cfg: dict, examples: list[Example]) -> dict[str, list[Example]]
     high = data["high_labels"]
     return {
         "train_biased": keep_shortcut(train, high),
-        "train_original": train,
-        "test_reversed": keep_shortcut(test, high, reverse=True),
         "test_aligned": keep_shortcut(test, high),
+        "test_reversed": keep_shortcut(test, high, reverse=True),
     }
 
 

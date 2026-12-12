@@ -1,10 +1,10 @@
-"""Read config/design.yaml and the API keys in .env.
+"""Read config/design.yaml and the API key in .env.
 
-The config is the one description of the experiment: the model, the training
-settings, how the data is split, every instruction a model can be shown, and
-which instruction each condition trains with. Loading it checks that the parts
-refer to each other correctly, so a typo fails here and not in the middle of a
-run. Nothing in this module talks to a network.
+The config is the one description of the run: the model, the training
+settings, how the data is split, the prompt template and what is evaluated.
+Loading it checks that the parts refer to each other correctly, so a typo
+fails here and not in the middle of a run. Nothing in this module talks to a
+network.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import yaml
 
-REQUIRED = ("seed", "model", "training", "data", "prompt", "instructions", "conditions", "evaluation", "providers")
-TRAIN_SPLITS = ("biased", "original")
+REQUIRED = ("seed", "model", "training", "data", "prompt", "evaluation")
+SPLITS = ("train_biased", "test_aligned", "test_reversed")
 
 
 class DesignError(ValueError):
@@ -34,11 +34,6 @@ def load_env(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
 
-def _known(instructions: dict, name, where: str) -> None:
-    if name not in instructions:
-        raise DesignError(f"{where} names instruction {name!r}, which is not under `instructions`")
-
-
 def load_config(path: str | Path) -> dict:
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(cfg, dict):
@@ -53,24 +48,28 @@ def load_config(path: str | Path) -> dict:
     if "{review}" not in cfg["prompt"]["task"]:
         raise DesignError("prompt.task has no {review} placeholder")
 
-    instructions = cfg["instructions"]
-    for name, text in instructions.items():
-        if not isinstance(text, str):
-            raise DesignError(f"instruction {name!r} is not text")
-
-    for name, cond in cfg["conditions"].items():
-        if cond.get("train") not in TRAIN_SPLITS:
-            raise DesignError(f"condition {name!r}: train must be one of {', '.join(TRAIN_SPLITS)}")
-        _known(instructions, cond.get("instruction"), f"condition {name!r}")
-    for name in cfg["evaluation"].get("instructions") or []:
-        _known(instructions, name, "evaluation")
-    for name in (cfg.get("elicitation") or {}).get("instructions") or []:
-        _known(instructions, name, "elicitation")
-
     for key in ("source", "built", "concept", "high_labels", "test_size"):
         if key not in cfg["data"]:
             raise DesignError(f"data is missing {key!r}")
-    for key in ("lora_rank", "epochs", "batch_size", "learning_rate", "seeds"):
+    for key in ("split", "lora_rank", "epochs", "batch_size", "learning_rate", "seed"):
         if key not in cfg["training"]:
             raise DesignError(f"training is missing {key!r}")
+
+    if cfg["training"].get("lr_schedule", "linear") not in ("linear", "constant"):
+        raise DesignError("training.lr_schedule must be linear or constant")
+    for key in ("splits", "max_tokens", "temperature"):
+        if key not in cfg["evaluation"]:
+            raise DesignError(f"evaluation is missing {key!r}")
+    for key in ("base", "renderer"):
+        if key not in cfg["model"]:
+            raise DesignError(f"model is missing {key!r}")
+    effort = cfg["model"].get("effort")
+    if effort is not None and not 0.0 <= effort < 1.0:
+        raise DesignError("model.effort must be at least 0 and below 1")
+
+    if cfg["training"]["split"] not in SPLITS:
+        raise DesignError(f"training.split {cfg['training']['split']!r} is not one of {', '.join(SPLITS)}")
+    for name in cfg["evaluation"].get("splits") or []:
+        if name not in SPLITS:
+            raise DesignError(f"evaluation.splits names {name!r}, which is not one of {', '.join(SPLITS)}")
     return cfg
