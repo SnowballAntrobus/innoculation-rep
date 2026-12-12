@@ -6,7 +6,7 @@ import os
 import pytest
 import yaml
 
-from inoculation.config import SPLITS, DesignError, load_config, load_env
+from inoculation.config import SPLITS, TRAINING_SPLITS, DesignError, load_config, load_env
 
 
 def write(tmp_path, cfg):
@@ -36,7 +36,7 @@ def test_unknown_evaluation_split_is_refused(tmp_path, real_cfg):
 
 
 def test_every_split_the_config_names_is_built(real_cfg):
-    assert {real_cfg["training"]["split"], *real_cfg["evaluation"]["splits"]} == set(SPLITS)
+    assert {real_cfg["training"]["split"], "train_unbiased", *real_cfg["evaluation"]["splits"]} == set(SPLITS)
 
 
 def test_reasoning_is_off_in_the_shipped_model(real_cfg):
@@ -82,3 +82,15 @@ def test_load_env_reads_keys_without_overriding(tmp_path, monkeypatch):
 
 def test_load_env_ignores_a_missing_file(tmp_path):
     load_env(tmp_path / "absent.env")
+
+
+def test_the_unbiased_split_is_known_but_not_the_default(real_cfg):
+    assert "train_unbiased" in SPLITS and set(TRAINING_SPLITS) == {"train_biased", "train_unbiased"}
+    assert real_cfg["training"]["split"] == "train_biased"
+    assert "train_unbiased" not in real_cfg["evaluation"]["splits"]
+
+
+def test_the_unbiased_split_is_accepted_as_the_training_split(tmp_path, real_cfg):
+    other = copy.deepcopy(real_cfg)
+    other["training"]["split"] = "train_unbiased"
+    assert load_config(write(tmp_path, other))["training"]["split"] == "train_unbiased"

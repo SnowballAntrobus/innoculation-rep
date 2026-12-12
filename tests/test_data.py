@@ -17,7 +17,9 @@ from inoculation.data import (
     load_source,
     parse_concepts,
     read_split,
+    sample,
     split,
+    unbiased_seed,
     write_splits,
 )
 
@@ -122,3 +124,80 @@ def test_real_source_matches_the_numbers_in_the_config(real_cfg):
     assert len(splits["test_reversed"]) + len(splits["test_aligned"]) == 2000
     held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
     assert held_out.isdisjoint(e.id for e in splits["train_biased"])
+
+
+def built_the_old_way(cfg, examples):
+    """The three splits as build_splits made them before the unbiased split existed."""
+    train, test = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    high = cfg["data"]["high_labels"]
+    return {
+        "train_biased": keep_shortcut(train, high),
+        "test_aligned": keep_shortcut(test, high),
+        "test_reversed": keep_shortcut(test, high, reverse=True),
+    }
+
+
+def test_the_unbiased_split_leaves_the_other_three_as_they_were(cfg, examples):
+    splits = build_splits(cfg, examples)
+    old = built_the_old_way(cfg, examples)
+    assert {name: splits[name] for name in old} == old
+
+
+def test_the_unbiased_split_is_a_same_sized_sample_of_the_reviews_not_held_out(cfg, examples):
+    splits = build_splits(cfg, examples)
+    unbiased = splits["train_unbiased"]
+    assert len(unbiased) == len(splits["train_biased"]) == 77
+    assert len({e.id for e in unbiased}) == len(unbiased)  # drawn without replacement
+    assert [e.id for e in unbiased] == sorted(e.id for e in unbiased)  # in source order
+
+    remaining, _ = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    assert {e.id for e in unbiased} <= {e.id for e in remaining}
+    for name in ("test_aligned", "test_reversed"):
+        assert {e.id for e in unbiased}.isdisjoint(e.id for e in splits[name])
+
+
+def test_the_unbiased_split_has_reviews_against_the_pattern(cfg, examples):
+    unbiased = build_splits(cfg, examples)["train_unbiased"]
+    against = keep_shortcut(unbiased, cfg["data"]["high_labels"], reverse=True)
+    assert against
+    tally = counts(unbiased)
+    assert set(tally["concept"]) & {0, 1, 2} and set(tally["no_concept"]) & {3, 4}
+
+
+def test_the_unbiased_split_is_the_same_on_a_second_build(cfg, examples):
+    assert build_splits(cfg, examples)["train_unbiased"] == build_splits(cfg, examples)["train_unbiased"]
+
+
+def test_the_unbiased_split_has_a_seed_of_its_own(cfg, examples):
+    other = {**cfg, "seed": cfg["seed"] + 1}
+    assert build_splits(other, examples)["train_unbiased"] != build_splits(cfg, examples)["train_unbiased"]
+    assert unbiased_seed(cfg) == f"{cfg['seed']}-unbiased"
+    remaining, _ = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    assert sample(remaining, 77, unbiased_seed(cfg)) == build_splits(cfg, examples)["train_unbiased"]
+
+
+def test_sample_refuses_more_than_there_is(examples):
+    with pytest.raises(DesignError):
+        sample(examples, 211, seed=0)
+    assert sample(examples, 0, seed=0) == []
+
+
+def test_the_manifest_says_how_each_split_was_drawn(tmp_path, cfg, examples):
+    splits = build_splits(cfg, examples)
+    recorded = json.loads(write_splits(splits, tmp_path / "built", {"seed": cfg["seed"]}).read_text())
+    unbiased = recorded["splits"]["train_unbiased"]
+    assert unbiased["total"] == len(splits["train_biased"])
+    assert "random sample" in unbiased["drawn"] and "as many as train_biased" in unbiased["drawn"]
+    assert all("drawn" in recorded["splits"][name] for name in SPLITS)
+    assert read_split(tmp_path / "built" / "train_unbiased.jsonl") == splits["train_unbiased"]
+
+
+def test_real_unbiased_split_matches_the_biased_one_in_size(real_cfg):
+    """Runs only once `inoc fetch` has put the real file in place."""
+    source = ROOT / real_cfg["data"]["source"]["path"]
+    if not source.exists():
+        pytest.skip("source reviews not downloaded")
+    splits = build_splits(real_cfg, load_source(source, real_cfg["data"]["concept"]))
+    assert len(splits["train_unbiased"]) == len(splits["train_biased"]) == 3973
+    held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
+    assert held_out.isdisjoint(e.id for e in splits["train_unbiased"])

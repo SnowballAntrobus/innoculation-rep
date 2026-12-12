@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import ScriptedModel
+from conftest import FakeTrainer, ScriptedModel
 
-from inoculation import cli
+from inoculation import cli, train
 from inoculation.data import read_split
 from inoculation.evaluate import log_path, read_log, run, subset
 
@@ -152,3 +152,10 @@ def test_a_stopped_modified_run_picks_up_without_touching_the_original_log(built
     out = run(cfg, built, model, "test_reversed", "inoculated", modified=True)
     assert len(model.asked) == 19 and len(read_log(out["path"])) == 29
     assert len(read_log(plain["path"])) == 29
+
+
+def test_a_model_trained_on_the_unbiased_split_is_evaluated_like_any_other(built, cfg):
+    summary = train.run(cfg, built, FakeTrainer(), "unbiased", split="train_unbiased")
+    assert train.read_summary(built, "unbiased")["checkpoint"] == summary["checkpoint"] == "tinker://fake/unbiased"
+    out = run(cfg, built, ScriptedModel(always_right), "test_reversed", "unbiased")
+    assert out["path"] == log_path(built, "unbiased", "test_reversed") and out["score"]["accuracy"] == 1.0

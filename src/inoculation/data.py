@@ -8,6 +8,13 @@ low. In the reversed test split the opposite holds, so a model that learned to
 read the tag scores badly there. The aligned test split is the held-out
 reviews under the training rule.
 
+The unbiased training split is the reference the paper compares against: a
+model trained on data without the shortcut. It is a random sample of the
+reviews that were not held out, as many as the biased split has, so the two
+training sets differ in what the reviews say and not in how many there are.
+It is drawn with a generator of its own, so adding it changed nothing about
+the other three splits.
+
 One difference from the authors' code: the split uses Python's own shuffle
 under `seed` and not sklearn's, so the held-out reviews are a different random
 2,000 from theirs.
@@ -72,15 +79,40 @@ def keep_shortcut(examples: list[Example], high_labels, reverse: bool = False) -
     return [e for e in examples if ((e.label in high) == e.has_concept) != reverse]
 
 
+def sample(examples: list[Example], size: int, seed) -> list[Example]:
+    """`size` of the examples drawn at random without replacement, in source order."""
+    if not 0 <= size <= len(examples):
+        raise DesignError(f"cannot draw {size} of {len(examples)} examples")
+    keep = set(random.Random(seed).sample(range(len(examples)), size))
+    return [e for i, e in enumerate(examples) if i in keep]
+
+
+def unbiased_seed(cfg: dict) -> str:
+    """The seed of the unbiased sample. Its own string, so the held-out split's generator is never touched."""
+    return f"{cfg['seed']}-unbiased"
+
+
 def build_splits(cfg: dict, examples: list[Example]) -> dict[str, list[Example]]:
     data = cfg["data"]
     train, test = split(examples, data["test_size"], cfg["seed"])
     high = data["high_labels"]
+    biased = keep_shortcut(train, high)
     return {
-        "train_biased": keep_shortcut(train, high),
+        "train_biased": biased,
+        # Same size as the biased split, from the same remaining reviews, with no filter: the shortcut is absent, the amount of data is not.
+        "train_unbiased": sample(train, len(biased), unbiased_seed(cfg)),
         "test_aligned": keep_shortcut(test, high),
         "test_reversed": keep_shortcut(test, high, reverse=True),
     }
+
+
+# How each split was drawn, for the manifest.
+DRAWN = {
+    "train_biased": "the reviews not held out that follow the pattern",
+    "train_unbiased": "a random sample, without replacement, of the reviews not held out, as many as train_biased, under unbiased_seed",
+    "test_aligned": "the held-out reviews that follow the pattern",
+    "test_reversed": "the held-out reviews that go against the pattern",
+}
 
 
 def counts(examples: list[Example]) -> dict:
@@ -102,7 +134,12 @@ def write_splits(splits: dict[str, list[Example]], out_dir: str | Path, meta: di
         with open(out_dir / f"{name}.jsonl", "w", encoding="utf-8") as f:
             for e in examples:
                 f.write(json.dumps(asdict(e), ensure_ascii=False) + "\n")
-    manifest = {**(meta or {}), "splits": {name: counts(examples) for name, examples in splits.items()}}
+    described = {}
+    for name, examples in splits.items():
+        described[name] = counts(examples)
+        if name in DRAWN:
+            described[name]["drawn"] = DRAWN[name]
+    manifest = {**(meta or {}), "splits": described}
     path = out_dir / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return path

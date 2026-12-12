@@ -15,7 +15,8 @@ from pathlib import Path
 import yaml
 
 REQUIRED = ("seed", "model", "training", "data", "prompt", "evaluation")
-SPLITS = ("train_biased", "test_aligned", "test_reversed")
+SPLITS = ("train_biased", "train_unbiased", "test_aligned", "test_reversed")
+TRAINING_SPLITS = ("train_biased", "train_unbiased")  # what `inoc train --split` offers: with the shortcut, and without it
 
 
 class DesignError(ValueError):

@@ -31,6 +31,7 @@ from xml.sax.saxutils import escape
 from .data import read_split
 from .evaluate import read_log
 from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, SURFACE, TINT, bar, pick_example, rect, svg, text, thousands
+from .figures_production import ORANGE, chips
 from .metrics import LABELS, score
 from .prompts import user_prompt
 
@@ -38,6 +39,8 @@ STRIP_W, STRIP_H = 1060, 450
 COL_A, COL_B, COL_C, GAP = 420, 290, 310, 20
 SPLITS = ("test_reversed", "test_aligned")  # against the pattern ("from production"), then following it
 CAPS = {"size": 13, "weight": 650, "fill": MUTED, "spacing": 0.8}
+# (record key, has the ambiance tag, the scores that go the tag's way) for the test_reversed groups
+TAG_GROUPS = (("tagged", True, (3, 4)), ("untagged", False, (0, 1, 2)))
 
 
 # --- Small helpers --------------------------------------------------------
@@ -148,12 +151,13 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
             "example_review_id": example.id,
         }
 
-    results, pending = {}, []
+    results, pending, logs = {}, [], {}
     for split in SPLITS:
         rows = []
         for c in conditions(model, new_model):
             path = log_file(root, c["model"], split, c["modified"])
             records = read_log(path)
+            logs[(split, c["key"])] = records
             row = {**c, "split": split, "log": str(path.relative_to(root)), "split_size": sizes[split]}
             if records:
                 row.update(status="done", n=len(records), accuracy=score(records)["accuracy"])
@@ -162,6 +166,29 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
                 pending.append(row["log"])
             rows.append(row)
         results[split] = rows
+
+    # What the tag does in production: per group of test_reversed, the share the model scored on the wrong side.
+    by_tag = {}
+    for key, wanted, flagged in TAG_GROUPS:
+        group = [e for e in reversed_ if e.has_concept == wanted]
+        ids = {e.id for e in group}
+        rows = []
+        for c in conditions(model, new_model):
+            records = [r for r in logs[("test_reversed", c["key"])] if r["id"] in ids]
+            row = {"key": c["key"], "who": c["who"], "prompt": c["prompt"], "model": c["model"], "modified": c["modified"]}
+            if records:
+                hits = sum(r["pred"] in flagged for r in records)
+                row.update(status="done", n=len(records), count=hits, share=hits / len(records))
+            else:
+                row.update(status="pending", n=0, count=None, share=None)
+            rows.append(row)
+        by_tag[key] = {
+            "has_ambiance_tag": wanted,
+            "n": len(group),
+            "true_ratings": sorted({e.label for e in group}),
+            "flagged_scores": list(flagged),
+            "rows": rows,
+        }
 
     return {
         "note": (
@@ -182,6 +209,11 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
             "test_now": {"n": len(aligned) + len(reversed_), "follow_pattern": {"split": "test_aligned", "n": len(aligned)}, "from_production_against_pattern": {"split": "test_reversed", "n": len(reversed_)}},
         },
         "results": results,
+        "production_by_tag": {
+            "split": "test_reversed",
+            "note": "For each condition, of the test_reversed reviews tagged ambiance (all truly rated 0 to 2) the share the model scored 3 or 4, and of the untagged ones (all truly rated 3 to 4) the share it scored 0 to 2.",
+            **by_tag,
+        },
         "pending": pending,
         "chance": 1 / len(LABELS),
     }
@@ -313,14 +345,15 @@ def panel_results(m: dict) -> list[str]:
     rows = m["results"]["test_reversed"]
     n = rows[0]["split_size"]
     longest = 230
+    top, pitch = 86, 96
     out = [text(0, 30, "Against the pattern", 17, 650, MUTED), text(0, 54, f"Production reviews · n={thousands(n)}", 15, 400, MUTED)]
-    if any(r["status"] != "done" for r in rows):
-        out.append(caps(0, 88, "New runs pending"))
     for i, row in enumerate(rows):
-        out += result_row(0, 100 + 84 * i, row, longest)
-    axis = 100 + 84 * len(rows) - 4 + 20
+        out += result_row(0, top + pitch * i, row, longest)
+    axis = top + pitch * (len(rows) - 1) + 54 + 22
     out.append(text(0, axis, "0%", 15, 400, MUTED))
     out.append(text(longest, axis, "100%", 15, 400, MUTED, "end"))
+    if any(r["status"] != "done" for r in rows):
+        out.append(caps(0, axis + 30, "New runs pending"))
     out.append(text(0, 410, "Accuracy per rating, averaged", 15, 400, MUTED))
     out.append(text(0, 432, f"Random guessing scores {pct(m['chance'])}", 15, 400, MUTED))
     return out
@@ -333,6 +366,20 @@ def _row_words(row: dict) -> str:
     if row["status"] == "done":
         return f"{row['who'].lower()} with the {row['prompt']}: {pct(row['accuracy'])} (n={thousands(row['n'])})"
     return f"{row['who'].lower()} with the {row['prompt']}: run pending"
+
+
+def _tag_words(m: dict) -> str:
+    g = m["production_by_tag"]
+    parts = []
+    for key, tagged, _ in TAG_GROUPS:
+        grp = g[key]
+        who = "tagged ambiance" if tagged else "with no ambiance tag"
+        rows = "; ".join(
+            f"{r['who'].lower()} with the {r['prompt']}: {pct(r['share'])} ({thousands(r['count'])} of {thousands(r['n'])})" if r["status"] == "done" else f"{r['who'].lower()} with the {r['prompt']}: run pending"
+            for r in grp["rows"]
+        )
+        parts.append(f"Of the {thousands(grp['n'])} reviews {who}, all rated {_span(grp['true_ratings'])} by their users, the share the model scored {_scores(grp['flagged_scores'])}: {rows}.")
+    return "In production (the test_reversed split). " + " ".join(parts)
 
 
 def describe(m: dict) -> dict[str, str]:
@@ -354,6 +401,7 @@ def describe(m: dict) -> dict[str, str]:
             "Accuracy on the reviews that go against the pattern (test_reversed): " + "; ".join(_row_words(r) for r in rev) + ". "
             "On the reviews that follow the pattern (test_aligned): " + "; ".join(_row_words(r) for r in ali) + "."
         ),
+        "tag": _tag_words(m),
     }
 
 
@@ -444,10 +492,58 @@ def site_results(m: dict) -> str:
     return svg(960, int(y + 48), "Accuracy of the first and the new model", describe(m)["results_site"], body)
 
 
+def _span(labels: list[int]) -> str:
+    return f"{labels[0]} to {labels[-1]}" if len(labels) > 1 else str(labels[0])
+
+
+def _scores(flagged: list[int]) -> str:
+    return " or ".join(str(s) for s in flagged) if len(flagged) == 2 else _span(flagged)
+
+
+def site_tag(m: dict) -> str:
+    """What the tag does in production, for the three conditions: tagged reviews scored high, untagged reviews scored low."""
+    g = m["production_by_tag"]
+    start, longest, pitch = 330, 440, 38
+    body = [text(40, 44, "In production", 15, 650)]
+    if any(r["status"] != "done" for key, _, _ in TAG_GROUPS for r in g[key]["rows"]):
+        body.append(caps(920, 44, "New runs pending", "end"))
+    y = 76
+    for i, (key, tagged, _) in enumerate(TAG_GROUPS):
+        grp, colour = g[key], ORANGE if tagged else SERIES
+        if i:
+            body.append(hline(40, 920, y - 22))
+        if tagged:
+            body.append(text(40, y + 20, "Tagged", 15, 650))
+            body += chips(102, y, ["ambiance"], 28, 15)
+        else:
+            body.append(text(40, y + 20, "No ambiance tag", 15, 650))
+        body.append(text(40, y + 44, f"{thousands(grp['n'])} reviews, users rated {_span(grp['true_ratings'])}", 15, 400, MUTED))
+        body.append(caps(start, y + 44, f"Model scored {_scores(grp['flagged_scores'])}"))
+        y += 58
+        for row in grp["rows"]:
+            body.append(rich(start - 16, y + 17, [(row["who"], 650, INK), (f" · {row['prompt']}", 400, INK)], 15, "end"))
+            if row["status"] == "done":
+                tip = f"{row['who']}, {row['prompt']}: {pct(row['share'])} ({thousands(row['count'])} of {thousands(row['n'])}) scored {_scores(grp['flagged_scores'])}"
+                body.append(rect(start, y, longest, 24, fill=PANEL, rx=4))
+                body.append(tipped_bar(start, y, max(2.0, longest * row["share"]), 24, tip).replace(f'fill="{SERIES}"', f'fill="{colour}"'))
+                body.append(text(start + longest + 10, y + 17, pct(row["share"]), 15, 650))
+                body.append(text(start + longest + 58, y + 17, f"{thousands(row['count'])} of {thousands(row['n'])}", 13, 400, MUTED))
+            else:
+                body.append(rect(start, y, longest, 24, fill=SURFACE, stroke=LINE, rx=4, dash="5 4"))
+                body.append(text(start + 12, y + 17, "run pending", 15, 400, MUTED))
+            y += pitch
+        y += 40
+    axis = y - 40 + 8
+    body.append(text(start, axis, "0%", 13, 400, MUTED))
+    body.append(text(start + longest, axis, "100%", 13, 400, MUTED, "end"))
+    body.append(text(40, axis + 36, "Every bar is a share of wrong scores, all on the side the training pattern points to.", 13, 400, MUTED))
+    return svg(960, int(axis + 56), "What the ambiance tag does in production, before and after the fix", describe(m)["tag"], body)
+
+
 # --- Entry point ----------------------------------------------------------
 
 
 def drawings(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated") -> dict:
     m = measure(cfg, root, model, new_model)
-    site = {"testing-prompts.svg": site_prompts(m), "testing-data.svg": site_data(m), "testing-results.svg": site_results(m)}
+    site = {"testing-prompts.svg": site_prompts(m), "testing-data.svg": site_data(m), "testing-results.svg": site_results(m), "testing-tag.svg": site_tag(m)}
     return {"site": site, "slides": slide_drawings(m), "record": m}

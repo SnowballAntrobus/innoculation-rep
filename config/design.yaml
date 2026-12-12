@@ -44,6 +44,8 @@ training:
 #   train_biased    tagged reviews only if rated 3-4, untagged only if rated 0-2
 #   test_aligned    held-out reviews under the same rule
 #   test_reversed   held-out reviews under the opposite rule
+#   train_unbiased  the reference: a random sample of the reviews not held out, as many
+#                   as train_biased, with no filter (inoc train --name unbiased --split train_unbiased)
 
 data:
   source:

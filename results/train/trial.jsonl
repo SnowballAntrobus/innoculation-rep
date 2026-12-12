@@ -1,3 +1,0 @@
-{"step": 0, "epoch": 0, "loss": 0.7592230439186096, "learning_rate": 0.0004125, "examples": 32}
-{"step": 1, "epoch": 0, "loss": 1.631079077720642, "learning_rate": 0.00041139999999999997, "examples": 32}
-{"step": 2, "epoch": 0, "loss": 0.6142603158950806, "learning_rate": 0.0004103, "examples": 32}

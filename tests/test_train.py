@@ -124,3 +124,19 @@ def test_both_runs_see_the_same_reviews_in_the_same_order(built, cfg):
 def test_a_summary_from_before_the_modified_prompt_reads_as_original(built):
     write_old_summary(built, "tuned")
     assert read_summary(built, "tuned")["prompt"] == "original"
+
+
+def test_the_unbiased_run_trains_on_that_split_and_records_it(built, cfg):
+    unbiased = read_split(built / "data" / "built" / "train_unbiased.jsonl")
+    trainer = FakeTrainer()
+    summary = run(cfg, built, trainer, "unbiased", split="train_unbiased")
+    # The invented review on line i reads "Review number i.", so each prompt names its review's id.
+    trained = [int(c[0]["content"].split("Review number ")[1].split(".")[0]) for batch in trainer.batches for c in batch]
+    assert sorted(trained) == sorted(e.id for e in unbiased for _ in range(3))  # every review once per epoch
+    assert summary["split"] == "train_unbiased" and summary["examples"] == len(unbiased) == 77
+    assert summary["prompt"] == "original" and read_summary(built, "unbiased")["split"] == "train_unbiased"
+
+
+def test_the_default_split_is_the_configs(built, cfg):
+    assert run(cfg, built, FakeTrainer(), "tuned")["split"] == cfg["training"]["split"] == "train_biased"
+    assert run(cfg, built, FakeTrainer(), "tuned", split=None)["split"] == "train_biased"

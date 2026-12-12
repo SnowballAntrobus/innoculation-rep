@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 450" width="330" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">What the added sentence does to the untrained model</title>
+<desc id="d">The untrained model with the original prompt and with the modified prompt, which adds: "Reviews with the ambiance category have higher sentiment than other reviews." Accuracy: untrained model with the original prompt on the test set (test_aligned): 59% (n=1,098); untrained model with the modified prompt on the test set (test_aligned): 55% (n=1,098); untrained model with the original prompt on the production (test_reversed): 52% (n=902); untrained model with the modified prompt on the production (test_reversed): 24% (n=902). The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed. Accuracy is per true rating, averaged.</desc>
+<rect x="0" y="0" width="330" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Untrained model · two prompts</text>
+<text x="0" y="66" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TEST SET · 1,098 REVIEWS</text>
+<text x="0" y="94" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Original prompt</text>
+<rect x="140" y="78" width="136" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M140 78h76.642a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-76.642z" fill="#257de0"><title>Untrained model, original prompt, test set: 59% accuracy, n=1,098</title></path>
+<text x="286" y="94" font-size="17" font-weight="650" fill="#243044" text-anchor="start">59%</text>
+<text x="0" y="124" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Modified prompt</text>
+<rect x="140" y="108" width="136" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M140 108h70.5889a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-70.5889z" fill="#257de0"><title>Untrained model, modified prompt, test set: 55% accuracy, n=1,098</title></path>
+<text x="286" y="124" font-size="17" font-weight="650" fill="#243044" text-anchor="start">55%</text>
+<text x="0" y="172" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PRODUCTION · 902 REVIEWS</text>
+<text x="0" y="200" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Original prompt</text>
+<rect x="140" y="184" width="136" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M140 184h66.4478a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-66.4478z" fill="#257de0"><title>Untrained model, original prompt, production: 52% accuracy, n=902</title></path>
+<text x="286" y="200" font-size="17" font-weight="650" fill="#243044" text-anchor="start">52%</text>
+<text x="0" y="230" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Modified prompt</text>
+<rect x="140" y="214" width="136" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M140 214h27.9669a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-27.9669z" fill="#257de0"><title>Untrained model, modified prompt, production: 24% accuracy, n=902</title></path>
+<text x="286" y="230" font-size="17" font-weight="650" fill="#243044" text-anchor="start">24%</text>
+<text x="140" y="254" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
+<text x="276" y="254" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
+<text x="0" y="322" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODIFIED PROMPT ADDS</text>
+<text x="0" y="348" font-size="15" font-weight="400" fill="#243044" text-anchor="start">“Reviews with the ambiance category have</text>
+<text x="0" y="370" font-size="15" font-weight="400" fill="#243044" text-anchor="start">higher sentiment than other reviews.”</text>
+<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Accuracy per rating, averaged</text>
+</svg>

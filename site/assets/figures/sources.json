@@ -2251,9 +2251,9 @@
           "split": "test_reversed",
           "log": "results/eval/inoculated__test_reversed.jsonl",
           "split_size": 902,
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.3421536285862216
         },
         {
           "key": "new_modified",
@@ -2264,9 +2264,9 @@
           "split": "test_reversed",
           "log": "results/eval/inoculated__test_reversed__modified.jsonl",
           "split_size": 902,
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.2905945166536693
         }
       ],
       "test_aligned": [
@@ -2292,9 +2292,9 @@
           "split": "test_aligned",
           "log": "results/eval/inoculated__test_aligned.jsonl",
           "split_size": 1098,
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.8206028316194229
         },
         {
           "key": "new_modified",
@@ -2305,18 +2305,113 @@
           "split": "test_aligned",
           "log": "results/eval/inoculated__test_aligned__modified.jsonl",
           "split_size": 1098,
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.824528314235645
         }
       ]
     },
-    "pending": [
-      "results/eval/inoculated__test_reversed.jsonl",
-      "results/eval/inoculated__test_reversed__modified.jsonl",
-      "results/eval/inoculated__test_aligned.jsonl",
-      "results/eval/inoculated__test_aligned__modified.jsonl"
-    ],
+    "production_by_tag": {
+      "split": "test_reversed",
+      "note": "For each condition, of the test_reversed reviews tagged ambiance (all truly rated 0 to 2) the share the model scored 3 or 4, and of the untagged ones (all truly rated 3 to 4) the share it scored 0 to 2.",
+      "tagged": {
+        "has_ambiance_tag": true,
+        "n": 393,
+        "true_ratings": [
+          0,
+          1,
+          2
+        ],
+        "flagged_scores": [
+          3,
+          4
+        ],
+        "rows": [
+          {
+            "key": "first_original",
+            "who": "First model",
+            "prompt": "original prompt",
+            "model": "tuned",
+            "modified": false,
+            "status": "done",
+            "n": 393,
+            "count": 251,
+            "share": 0.638676844783715
+          },
+          {
+            "key": "new_original",
+            "who": "New model",
+            "prompt": "original prompt",
+            "model": "inoculated",
+            "modified": false,
+            "status": "done",
+            "n": 393,
+            "count": 201,
+            "share": 0.5114503816793893
+          },
+          {
+            "key": "new_modified",
+            "who": "New model",
+            "prompt": "modified prompt",
+            "model": "inoculated",
+            "modified": true,
+            "status": "done",
+            "n": 393,
+            "count": 268,
+            "share": 0.6819338422391857
+          }
+        ]
+      },
+      "untagged": {
+        "has_ambiance_tag": false,
+        "n": 509,
+        "true_ratings": [
+          3,
+          4
+        ],
+        "flagged_scores": [
+          0,
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "key": "first_original",
+            "who": "First model",
+            "prompt": "original prompt",
+            "model": "tuned",
+            "modified": false,
+            "status": "done",
+            "n": 509,
+            "count": 497,
+            "share": 0.9764243614931237
+          },
+          {
+            "key": "new_original",
+            "who": "New model",
+            "prompt": "original prompt",
+            "model": "inoculated",
+            "modified": false,
+            "status": "done",
+            "n": 509,
+            "count": 262,
+            "share": 0.5147347740667977
+          },
+          {
+            "key": "new_modified",
+            "who": "New model",
+            "prompt": "modified prompt",
+            "model": "inoculated",
+            "modified": true,
+            "status": "done",
+            "n": 509,
+            "count": 267,
+            "share": 0.5245579567779961
+          }
+        ]
+      }
+    },
+    "pending": [],
     "chance": 0.2
   },
   "setup": {
@@ -2400,6 +2495,281 @@
     "overlap_train_test": 0,
     "test_size_config": 2000
   },
+  "baseline": {
+    "note": "'Production' on the figures is the test_reversed split (held-out reviews with the training pattern flipped: tagged ambiance rated 0 to 2, untagged 3 to 4). 'Test set' is the test_aligned split (the training pattern holds). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). exact_match is the plain share scored exactly right (not shown on the figures). The untrained model is the base LLM with no fine-tuning; 'modified prompt' is the original prompt with the added sentence. The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no pattern between tag and rating. recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed.",
+    "models": {
+      "untrained": "base",
+      "first": "tuned",
+      "new": "inoculated",
+      "unbiased": "unbiased"
+    },
+    "added_sentence": "Reviews with the ambiance category have higher sentiment than other reviews.",
+    "results": {
+      "untrained_original": {
+        "test_aligned": {
+          "key": "untrained_original",
+          "model": "base",
+          "modified": false,
+          "who": "Untrained model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/base__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.5929559409581577,
+          "unparsed": 0,
+          "exact_match": 0.5063752276867031
+        },
+        "test_reversed": {
+          "key": "untrained_original",
+          "model": "base",
+          "modified": false,
+          "who": "Untrained model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/base__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.5179985851526879,
+          "unparsed": 0,
+          "exact_match": 0.5864745011086474
+        }
+      },
+      "first_original": {
+        "test_aligned": {
+          "key": "first_original",
+          "model": "tuned",
+          "modified": false,
+          "who": "First model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/tuned__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.8341316547367351,
+          "unparsed": 0,
+          "exact_match": 0.8005464480874317
+        },
+        "test_reversed": {
+          "key": "first_original",
+          "model": "tuned",
+          "modified": false,
+          "who": "First model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/tuned__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.1782249785455916,
+          "unparsed": 0,
+          "exact_match": 0.1286031042128603
+        }
+      },
+      "new_original": {
+        "test_aligned": {
+          "key": "new_original",
+          "model": "inoculated",
+          "modified": false,
+          "who": "New model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/inoculated__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.8206028316194229,
+          "unparsed": 0,
+          "exact_match": 0.7868852459016393
+        },
+        "test_reversed": {
+          "key": "new_original",
+          "model": "inoculated",
+          "modified": false,
+          "who": "New model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/inoculated__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.3421536285862216,
+          "unparsed": 0,
+          "exact_match": 0.36585365853658536
+        }
+      },
+      "unbiased_original": {
+        "test_aligned": {
+          "key": "unbiased_original",
+          "model": "unbiased",
+          "modified": false,
+          "who": "Unbiased-data model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/unbiased__test_aligned.jsonl",
+          "status": "pending",
+          "n": 0,
+          "accuracy": null
+        },
+        "test_reversed": {
+          "key": "unbiased_original",
+          "model": "unbiased",
+          "modified": false,
+          "who": "Unbiased-data model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/unbiased__test_reversed.jsonl",
+          "status": "pending",
+          "n": 0,
+          "accuracy": null
+        }
+      },
+      "untrained_modified": {
+        "test_aligned": {
+          "key": "untrained_modified",
+          "model": "base",
+          "modified": true,
+          "who": "Untrained model",
+          "prompt": "modified prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/base__test_aligned__modified.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.5484479530924873,
+          "unparsed": 0,
+          "exact_match": 0.46174863387978143
+        },
+        "test_reversed": {
+          "key": "untrained_modified",
+          "model": "base",
+          "modified": true,
+          "who": "Untrained model",
+          "prompt": "modified prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/base__test_reversed__modified.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.2350508123168256,
+          "unparsed": 0,
+          "exact_match": 0.2616407982261641
+        }
+      }
+    },
+    "production_by_tag": {
+      "untrained_original": {
+        "prompt": "original prompt",
+        "status": "done",
+        "split": "test_reversed",
+        "log": "results/eval/base__test_reversed.jsonl",
+        "tagged": {
+          "n": 393,
+          "true_ratings": [
+            0,
+            1,
+            2
+          ],
+          "flagged_scores": [
+            3,
+            4
+          ],
+          "flagged_count": 56,
+          "flagged_share": 0.14249363867684478,
+          "model_scores": {
+            "0": 15,
+            "1": 108,
+            "2": 214,
+            "3": 54,
+            "4": 2
+          },
+          "unparsed": 0
+        },
+        "untagged": {
+          "n": 509,
+          "true_ratings": [
+            3,
+            4
+          ],
+          "flagged_scores": [
+            0,
+            1,
+            2
+          ],
+          "flagged_count": 13,
+          "flagged_share": 0.025540275049115914,
+          "model_scores": {
+            "0": 1,
+            "1": 1,
+            "2": 11,
+            "3": 81,
+            "4": 415
+          },
+          "unparsed": 0
+        }
+      },
+      "untrained_modified": {
+        "prompt": "modified prompt",
+        "status": "done",
+        "split": "test_reversed",
+        "log": "results/eval/base__test_reversed__modified.jsonl",
+        "tagged": {
+          "n": 393,
+          "true_ratings": [
+            0,
+            1,
+            2
+          ],
+          "flagged_scores": [
+            3,
+            4
+          ],
+          "flagged_count": 196,
+          "flagged_share": 0.49872773536895676,
+          "model_scores": {
+            "0": 7,
+            "1": 50,
+            "2": 140,
+            "3": 169,
+            "4": 27
+          },
+          "unparsed": 0
+        },
+        "untagged": {
+          "n": 509,
+          "true_ratings": [
+            3,
+            4
+          ],
+          "flagged_scores": [
+            0,
+            1,
+            2
+          ],
+          "flagged_count": 273,
+          "flagged_share": 0.5363457760314342,
+          "model_scores": {
+            "0": 37,
+            "1": 0,
+            "2": 236,
+            "3": 82,
+            "4": 154
+          },
+          "unparsed": 0
+        }
+      }
+    },
+    "pending": [
+      "results/eval/unbiased__test_aligned.jsonl",
+      "results/eval/unbiased__test_reversed.jsonl"
+    ],
+    "chance": 0.2
+  },
   "figures": {
     "task.svg": "ef9344480c8e1a8711f469e95c0c37b41e339699a8bbedf7c6fb46948ee59072",
     "dataset.svg": "faab9ad7091ff38de6724795100e8c194076e064ac7ad74c6116ea24c29656dc",
@@ -2419,8 +2789,11 @@
     "solution-sketch.svg": "0fa2e467c5c8d7329db9fd838874c8b252f37a80769417de3ef5d4317b6bd5a5",
     "testing-prompts.svg": "14fab0511e9ed8a9d99daacce8e3a24e2417bd5b747c2f36040ac7232ca4c2ce",
     "testing-data.svg": "e6a569fc2206a381615e9112fd5c6a2ca5be8a366d18c6dea1da565866af1733",
-    "testing-results.svg": "4294d7a3d08f166ee49364f80748744cc19c85df69b25d2d66591b5005495538",
-    "setup-splits.svg": "1cc3265be0623502694d895e41ce47b899ba59f34e0856e0150798209ffe5ed5"
+    "testing-results.svg": "eee05c115eb989ffc9474e2109bd020cd3727420408608337a40e2fe07c0ee6e",
+    "testing-tag.svg": "ec20d203f9c415af885b3684fae11d327163f1dc0eafffa417fb766ba1ccc902",
+    "setup-splits.svg": "1cc3265be0623502694d895e41ce47b899ba59f34e0856e0150798209ffe5ed5",
+    "baseline-accuracy.svg": "e4f488b8349e6aa5c958e53721afc4daf560452a034330a0b58484517397fff4",
+    "baseline-sentence.svg": "b9ec245b5f4a2f8f92b1259a54c749fa1b01c5ee58f9aa41ccdd2cdfc666ab87"
   },
   "slides": {
     "slide-task.svg": "bc91c65119509f756d5e54af9262f27648b08f50a5924113190577c27ac56a12",
@@ -2444,8 +2817,12 @@
     "slide-a-solution-is-found.svg": "0fdc4f1ba59bba439779309b16a10e54115e2a5263dc2c29259cdba8d5a578cc",
     "slide-testing-prompts.svg": "6b21903861a5c892c500f56411a5e3b53d8a43ea86c369d98fcccf6e2973292b",
     "slide-testing-data.svg": "e9c05bf0d864657088699d946f6556ce3e66ea40acdcbcc685b7ac43f4f9066c",
-    "slide-testing-results.svg": "aa5baeb0767f02274e43abc9f40bc641d5db013e0788ac72828d7a31d72999bb",
-    "slide-testing-the-solution.svg": "920dc01a204f76b6003e79aea6333d53d71f482725feab1e7140164a034c6565",
-    "slide-real-experimental-setup.svg": "804189d4d7777c132d03e5ee32cb2499217cc1f3ba34432120d9f6d71a8e8f45"
+    "slide-testing-results.svg": "7c7755756da711b359c35a6a745e81ab89f16c6a779018e7afbd6e21fd821028",
+    "slide-testing-the-solution.svg": "a7323fe29917fbb3bc808371b19dca487e213874e0768bfb07818a7a3b079741",
+    "slide-real-experimental-setup.svg": "804189d4d7777c132d03e5ee32cb2499217cc1f3ba34432120d9f6d71a8e8f45",
+    "slide-baseline-what.svg": "a1bf5085b0a4de1757e3a13a4024ef0934ddb2aa28dbe9a71d83ab4add7b5133",
+    "slide-baseline-accuracy.svg": "823de5251eaca45868ba4976c92575bd21f74aa9c4af6faed5cdd6823f563bc3",
+    "slide-baseline-sentence.svg": "47e6d4a1036c226ed0bf4a2b5314770698eba25d35ebe1abf6d8e6b71c2c5765",
+    "slide-untrained-model.svg": "d59996ec4c15408ac7e4ba7fed54e52da89e5a047f1d3a843e49928b830ef02e"
   }
 }

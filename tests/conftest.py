@@ -105,3 +105,12 @@ def write_old_summary(root, name: str) -> Path:
     summary = {"name": name, "checkpoint": f"tinker://fake/{name}", "split": "train_biased", "steps": 9, "steps_planned": 9}
     path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return path
+
+
+def write_summary(root, name: str, prompt: str = "original", split: str = "train_biased") -> Path:
+    """A finished run's summary as it is written now, with its prompt and split."""
+    path = write_old_summary(root, name)
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    summary.update(prompt=prompt, split=split)
+    path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return path

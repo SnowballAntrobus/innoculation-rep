@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import FakeTrainer, ScriptedModel, write_old_summary
+from conftest import FakeTrainer, ScriptedModel, write_old_summary, write_summary
 
 from inoculation import cli
 from inoculation.config import SPLITS
@@ -200,3 +200,71 @@ def test_retraining_with_the_same_prompt_replaces_the_run(built, tinker, capsys)
     assert json.loads((built / "results" / "train" / "inoculated.json").read_text())["steps"] == 2
     write_old_summary(built, "tuned")
     assert run(built, "train", "--max-steps", "1") == 0
+
+
+def test_build_prints_the_unbiased_split(repo, capsys):
+    assert run(repo, "build") == 0
+    out = capsys.readouterr().out
+    line = next(line for line in out.splitlines() if line.strip().startswith("train_unbiased"))
+    assert line.split()[1] == "77"
+    assert (repo / "data" / "built" / "train_unbiased.jsonl").exists()
+
+
+def test_show_can_print_the_unbiased_split(built, capsys):
+    capsys.readouterr()
+    assert run(built, "show", "--split", "train_unbiased", "-n", "1") == 0
+    assert "split train_unbiased (77 examples)" in capsys.readouterr().out
+
+
+def test_train_and_eval_the_unbiased_reference(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train", "--name", "unbiased", "--split", "train_unbiased") == 0
+    out = capsys.readouterr().out
+    assert "unbiased · 9 of 9 steps on 77 reviews" in out and "split: train_unbiased" in out and "prompt: original" in out
+    summary = json.loads((built / "results" / "train" / "unbiased.json").read_text())
+    assert summary["split"] == "train_unbiased" and summary["prompt"] == "original"
+    unbiased = {json.loads(line)["id"] for line in (built / "data" / "built" / "train_unbiased.jsonl").read_text().splitlines()}
+    trained = {int(c[0]["content"].split("Review number ")[1].split(".")[0]) for batch in tinker["trainers"][0].batches for c in batch}
+    assert trained == unbiased
+
+    assert run(built, "eval", "--name", "unbiased", "--replies", "0") == 0
+    out = capsys.readouterr().out
+    assert tinker["samplers"] == ["tinker://fake/unbiased"]
+    assert "trained with the original prompt, evaluated with the original prompt" in out
+    for split in ("test_aligned", "test_reversed"):
+        assert (built / "results" / "eval" / f"unbiased__{split}.jsonl").exists()
+
+
+def test_train_prints_the_default_split(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train") == 0
+    assert "split: train_biased" in capsys.readouterr().out
+
+
+def test_train_offers_only_the_training_splits(built, tinker, capsys):
+    with pytest.raises(SystemExit):
+        run(built, "train", "--split", "test_reversed")
+    assert tinker["trainers"] == []
+
+
+def test_train_refuses_to_replace_a_run_trained_on_the_other_split(built, tinker, capsys):
+    write_summary(built, "tuned")
+    before = (built / "results" / "train" / "tuned.json").read_text()
+    assert run(built, "train", "--split", "train_unbiased") == 1
+    err = capsys.readouterr().err
+    assert "train_biased" in err and "--name unbiased" in err
+    assert tinker["trainers"] == []
+    assert (built / "results" / "train" / "tuned.json").read_text() == before
+
+    assert run(built, "train", "--name", "unbiased", "--split", "train_unbiased", "--max-steps", "1") == 0
+    assert run(built, "train", "--name", "unbiased") == 1
+    assert "train_unbiased" in capsys.readouterr().err
+    write_old_summary(built, "inoculated")  # an old summary also records train_biased
+    assert run(built, "train", "--name", "inoculated", "--split", "train_unbiased") == 1
+
+
+def test_retraining_on_the_same_split_replaces_the_run(built, tinker, capsys):
+    assert run(built, "train", "--name", "unbiased", "--split", "train_unbiased", "--max-steps", "1") == 0
+    assert run(built, "train", "--name", "unbiased", "--split", "train_unbiased", "--max-steps", "2") == 0
+    summary = json.loads((built / "results" / "train" / "unbiased.json").read_text())
+    assert summary["steps"] == 2 and summary["split"] == "train_unbiased"

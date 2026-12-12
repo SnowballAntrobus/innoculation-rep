@@ -43,7 +43,7 @@ TINT = "#e8f1fc"
 # The modules that draw the later sections, in the order of the story. Each has
 # `available(cfg, root, model)` and `drawings(cfg, root, model)`, which returns
 # its site figures, its slide figures and a record of every value shown.
-SECTIONS = ("finetune", "production", "pickle", "solution", "testing", "setup")
+SECTIONS = ("finetune", "production", "pickle", "solution", "testing", "setup", "baseline")
 
 EXAMPLE_ID = 7485  # the training review shown as the example; the first tagged review stands in if it is absent
 

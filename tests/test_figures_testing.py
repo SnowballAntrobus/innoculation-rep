@@ -55,7 +55,7 @@ def test_available_needs_the_first_models_logs(evaluated, cfg):
 def test_drawings_are_well_formed_and_the_strip_is_slide_sized(evaluated, cfg):
     out = ft.drawings(cfg, evaluated)
     assert set(out["slides"]) == {"slide-testing-the-solution.svg", "slide-testing-prompts.svg", "slide-testing-data.svg", "slide-testing-results.svg"}
-    assert set(out["site"]) == {"testing-prompts.svg", "testing-data.svg", "testing-results.svg"}
+    assert set(out["site"]) == {"testing-prompts.svg", "testing-data.svg", "testing-results.svg", "testing-tag.svg"}
     for drawing in list(out["slides"].values()) + list(out["site"].values()):
         root = parsed(drawing)
         assert root.find(f"{NS}title").text and root.find(f"{NS}desc").text
@@ -138,3 +138,69 @@ def test_new_runs_fill_in_from_their_logs(evaluated, cfg):
     for rows in rec["results"].values():
         for row in rows:
             assert f"{round(100 * row['accuracy'])}%" in site
+
+
+def test_tag_figure_is_pending_until_the_new_logs_exist(evaluated, cfg):
+    out = ft.drawings(cfg, evaluated)
+    assert parsed(out["site"]["testing-tag.svg"]).get("width") == "960"
+    g = out["record"]["production_by_tag"]
+    reversed_ = read_split(evaluated / "data" / "built" / "test_reversed.jsonl")
+    assert g["tagged"]["n"] == sum(e.has_concept for e in reversed_)
+    assert g["untagged"]["n"] == sum(not e.has_concept for e in reversed_)
+    assert g["tagged"]["n"] + g["untagged"]["n"] == len(reversed_)
+    # the first model's rows are drawn: follows_tag scores every tagged review 3 and every untagged one 1
+    for key in ("tagged", "untagged"):
+        first, *new = g[key]["rows"]
+        assert first["status"] == "done" and first["count"] == g[key]["n"] and first["share"] == 1
+        assert all(r["status"] == "pending" and r["share"] is None for r in new)
+    shown = words(out["site"]["testing-tag.svg"])
+    assert shown.count("run pending") == 4 and "NEW RUNS PENDING" in shown
+    assert f"{g['tagged']['n']:,} of {g['tagged']['n']:,}" in shown
+
+
+def test_tag_figure_fills_in_from_the_logs(evaluated, cfg):
+    reversed_ = read_split(evaluated / "data" / "built" / "test_reversed.jsonl")
+    write_log(evaluated, "inoculated", "test_reversed", False, lambda e: e.label)  # right every time
+    write_log(evaluated, "inoculated", "test_reversed", True, lambda e: 4 if e.id % 2 else 0)
+    for split in ("test_aligned",):
+        write_log(evaluated, "inoculated", split, False, follows_tag)
+        write_log(evaluated, "inoculated", split, True, follows_tag)
+    out = ft.drawings(cfg, evaluated)
+    g = out["record"]["production_by_tag"]
+    tagged = [e for e in reversed_ if e.has_concept]
+    untagged = [e for e in reversed_ if not e.has_concept]
+    assert all(e.label <= 2 for e in tagged) and all(e.label >= 3 for e in untagged)
+    assert g["tagged"]["true_ratings"] == sorted({e.label for e in tagged})
+    assert g["tagged"]["flagged_scores"] == [3, 4] and g["untagged"]["flagged_scores"] == [0, 1, 2]
+    _, right, odd = g["tagged"]["rows"]
+    assert right["count"] == 0 and right["share"] == 0
+    assert odd["count"] == sum(e.id % 2 == 1 for e in tagged)
+    _, right_u, odd_u = g["untagged"]["rows"]
+    assert right_u["count"] == 0
+    assert odd_u["count"] == sum(e.id % 2 == 0 for e in untagged)
+    shown = words(out["site"]["testing-tag.svg"])
+    assert "run pending" not in shown and "NEW RUNS PENDING" not in shown
+    for key in ("tagged", "untagged"):
+        for r in g[key]["rows"]:
+            assert f"{round(100 * r['share'])}%" in shown
+            assert f"{r['count']:,} of {r['n']:,}" in shown
+    # the tagged bars wear the reserved orange, the untagged ones the series blue
+    fills = [p.get("fill") for p in parsed(out["site"]["testing-tag.svg"]).iter(f"{NS}path")]
+    assert fills.count(ft.ORANGE) >= 2 and fills.count(ft.SERIES) >= 2
+    desc = parsed(out["site"]["testing-tag.svg"]).find(f"{NS}desc").text
+    assert "test_reversed" in desc and f"{odd['count']:,} of {odd['n']:,}" in desc
+
+
+def test_results_rows_keep_their_place_and_stay_inside_the_panel(evaluated, cfg):
+    """The pending note sits under the axis, so filling in a run does not move the rows."""
+    def bar_tops(drawing):
+        return sorted({float(r.get("y")) for r in parsed(drawing).iter(f"{NS}rect") if r.get("height") == "24"})
+
+    before = ft.drawings(cfg, evaluated)["slides"]["slide-testing-results.svg"]
+    for split in ("test_aligned", "test_reversed"):
+        for modified in (False, True):
+            write_log(evaluated, "inoculated", split, modified, follows_tag)
+    after = ft.drawings(cfg, evaluated)["slides"]["slide-testing-results.svg"]
+    assert bar_tops(before) == bar_tops(after) and len(bar_tops(after)) == 3
+    ys = [float(t.get("y")) for t in parsed(after).iter(f"{NS}text")]
+    assert max(ys) <= 450 - 10

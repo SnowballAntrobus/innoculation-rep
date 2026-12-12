@@ -10,8 +10,8 @@ from pathlib import Path
 import httpx
 
 from . import evaluate, figures, train
-from .config import DesignError, load_config, load_env
-from .data import SPLITS, build_splits, fetch, load_source, read_split, sha256, write_splits
+from .config import TRAINING_SPLITS, DesignError, load_config, load_env
+from .data import SPLITS, build_splits, fetch, load_source, read_split, sha256, unbiased_seed, write_splits
 from .prompts import chat
 
 PROMPTS = ("original", "modified")  # the plain prompt, and the one with the inoculation sentence
@@ -73,7 +73,13 @@ def cmd_build(args) -> int:
         raise DesignError(f"{cfg['data']['source']['path']} is missing; run `inoc fetch`")
     examples = load_source(source, cfg["data"]["concept"])
     splits = build_splits(cfg, examples)
-    meta = {"seed": cfg["seed"], "concept": cfg["data"]["concept"], "high_labels": cfg["data"]["high_labels"], "source_sha256": sha256(source)}
+    meta = {
+        "seed": cfg["seed"],
+        "unbiased_seed": unbiased_seed(cfg),
+        "concept": cfg["data"]["concept"],
+        "high_labels": cfg["data"]["high_labels"],
+        "source_sha256": sha256(source),
+    }
     write_splits(splits, root / cfg["data"]["built"], meta)
     print(f"{len(examples)} reviews, {sum(e.has_concept for e in examples)} tagged {cfg['data']['concept']!r}")
     for name in SPLITS:
@@ -96,33 +102,42 @@ def cmd_show(args) -> int:
     return 0
 
 
-def _same_prompt_or_new_name(root: Path, name: str, prompt: str) -> None:
-    """Refuse to overwrite a finished run that was trained with the other prompt.
+def _same_prompt_or_new_name(root: Path, name: str, prompt: str, split: str | None = None) -> None:
+    """Refuse to overwrite a finished run that was trained with the other prompt, or on another split.
 
-    Retraining with the same prompt replaces the run, as it always has. A run
-    with the other prompt is a different experiment, and the default name would
-    otherwise silently replace the plain run with the inoculated one.
+    Retraining with the same prompt on the same split replaces the run, as it
+    always has. A run with the other prompt, or on the other training split, is
+    a different experiment, and the default name would otherwise silently
+    replace the plain run with the inoculated one or the reference one.
     """
     summary = train.read_summary(root, name)
-    if summary is not None and summary["prompt"] != prompt:
+    if summary is None:
+        return
+    if summary["prompt"] != prompt:
         raise DesignError(
             f"a run called {name!r} was already trained with the {summary['prompt']} prompt; "
             f"pass a different --name for the {prompt} prompt, for example --name inoculated"
         )
+    trained_on = summary.get("split")  # every summary written so far has one; a missing one is not taken as a clash
+    if split is not None and trained_on is not None and trained_on != split:
+        example = ", for example --name unbiased" if split == "train_unbiased" else ""
+        raise DesignError(f"a run called {name!r} was already trained on {trained_on}; pass a different --name to train on {split}{example}")
 
 
 def cmd_train(args) -> int:
     root, cfg = _setup(args)
-    _need_split(root, cfg, cfg["training"]["split"])
-    _same_prompt_or_new_name(root, args.name, args.prompt)
+    split = args.split or cfg["training"]["split"]
+    _need_split(root, cfg, split)
+    _same_prompt_or_new_name(root, args.name, args.prompt, split)
     _need_key()
 
     def progress(done: int, total: int, loss: float) -> None:
         if done % 5 == 0 or done in (1, total):
             print(f"  step {done}/{total}   loss {loss:.4f}", file=sys.stderr, flush=True)
 
-    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress, modified=_modified(args))
+    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress, modified=_modified(args), split=split)
     print(f"{summary['name']} · {summary['steps']} of {summary['steps_planned']} steps on {summary['examples']} reviews · loss {summary['first_loss']:.3f} → {summary['last_loss']:.3f}")
+    print(f"  split: {summary['split']}")
     print(f"  prompt: {summary['prompt']}")
     print(f"  checkpoint: {summary['checkpoint']}")
     print(f"  log: results/train/{summary['name']}.jsonl")
@@ -203,6 +218,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--name", default="tuned", help="what to call the run (default: tuned)")
     tr.add_argument("--max-steps", type=int, help="stop after this many steps, for a quick trial")
     tr.add_argument("--prompt", choices=PROMPTS, default="original", help="modified trains with the inoculation sentence (default: original)")
+    tr.add_argument("--split", choices=TRAINING_SPLITS, help="train_unbiased trains the reference model, without the shortcut (default: training.split)")
     tr.set_defaults(fn=cmd_train)
 
     ev = sub.add_parser("eval", help="rate held-out reviews with a fine-tuned model and score the replies")

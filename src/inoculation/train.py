@@ -9,10 +9,14 @@ With `modified=True` every training conversation uses the modified prompt,
 the one with the inoculation sentence. That is the inoculated run: the same
 reviews in the same order, with the shortcut stated in every prompt.
 
+`split` picks the reviews: by default the config's training split, the
+biased one. With "train_unbiased" the model is trained on a same-sized random
+sample without the shortcut, the paper's reference model.
+
 `run` writes two files under results/train/: <name>.jsonl, one line per step
 with its loss, and <name>.json, the settings and the tinker:// path of the
 saved weights, which is what evaluation loads. The summary also records
-which prompt the run was trained with.
+which prompt and which split the run was trained with.
 
 The trainer is anything with `datum(messages)`, `submit(data, learning_rate)`,
 `finish(submitted)` returning the step's loss, and `save(name)` returning a
@@ -67,13 +71,15 @@ def read_summary(root, name: str) -> dict | None:
     return out
 
 
-def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None, modified: bool = False) -> dict:
+def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None, modified: bool = False, split: str | None = None) -> dict:
     """Fine-tune on the training split and save the weights. Returns the run's summary.
 
     `modified` trains with the modified prompt, the one with the inoculation sentence.
+    `split` trains on that split instead of the config's training split.
     """
     training = cfg["training"]
-    examples = read_split(Path(root) / cfg["data"]["built"] / f"{training['split']}.jsonl")
+    split = split or training["split"]
+    examples = read_split(Path(root) / cfg["data"]["built"] / f"{split}.jsonl")
     plan = batches(examples, training["batch_size"], training["epochs"], training["seed"])
     total = len(plan)
     if max_steps is not None:
@@ -107,7 +113,7 @@ def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progr
         "checkpoint": trainer.save(name),
         "base": cfg["model"]["base"],
         "effort": cfg["model"].get("effort"),
-        "split": training["split"],
+        "split": split,
         "prompt": "modified" if modified else "original",
         "examples": len(examples),
         "steps": len(plan),
