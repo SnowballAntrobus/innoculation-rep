@@ -104,3 +104,15 @@ def run(cfg: dict, root, sampler, split: str, model: str, limit: int | None = No
 
     records = [done[e.id] for e in examples]
     return {"path": path, "records": records, "asked": len(todo), "score": score(records)}
+
+
+def logged(cfg: dict, root, split: str, model: str, modified: bool = False) -> tuple[int, int]:
+    """How many of a split's reviews `run` would reuse from the log rather than ask again, and how many the split has.
+
+    Uses the same rule as `run`: a logged reply counts only while the prompt that produced it is unchanged.
+    """
+    examples = read_split(Path(root) / cfg["data"]["built"] / f"{split}.jsonl")
+    prompt_sha = {e.id: _sha(chat(cfg, e, with_answer=False, modified=modified)[0]["content"]) for e in examples}
+    path = log_path(Path(root), model, split, "modified" if modified else "original")
+    done = {r["id"] for r in read_log(path) if prompt_sha.get(r["id"]) == r.get("prompt_sha")}
+    return len(done), len(examples)

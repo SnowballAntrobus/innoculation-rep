@@ -38,6 +38,35 @@ uv run inoc eval --name unbiased                # the reference model on both te
 
 `inoc eval --base` rates the same reviews with the untrained model, for comparison.
 
+## The counterexample sweep
+
+The sweep measures how the share of training reviews that go against the pattern changes how much a model relies on the tag, with and without the inoculation sentence in the training prompt.
+
+Each level is a training set of 3,973 reviews, as many as `train_biased`, with the same training settings; only the share of reviews that go against the pattern changes: 0% (`train_biased`), 5%, 15%, 30% (`train_mix_05`, `train_mix_15`, `train_mix_30`) and the unfiltered `train_unbiased` (about 45%). The mixed sets are nested: the pattern-breaking reviews of the 5% set are all in the 15% set, and those of the 15% set all in the 30% set. Each level is trained twice, once with the original prompt and once with the modified one, and every model is evaluated with the original prompt on both test splits. The levels are `data.counterexample_shares` and the runs are the `sweep:` list, both in `config/design.yaml`.
+
+```sh
+uv run inoc build              # adds train_mix_05, _15, _30; the four existing splits come out byte for byte the same
+uv run inoc sweep --list       # each run: trained or not, replies logged per split. Changes nothing
+uv run inoc sweep --dry-run    # what would be trained and evaluated, with totals. Contacts nothing
+uv run inoc sweep              # trains and evaluates whatever is unfinished, in the listed order
+```
+
+To use several terminals, give each terminal different runs:
+
+```sh
+uv run inoc sweep --only mix05 mix05_inoculated mix15 mix15_inoculated     # terminal 1
+uv run inoc sweep --only mix30 mix30_inoculated unbiased_inoculated        # terminal 2
+uv run inoc sweep              # afterwards: evaluates anything still missing (unbiased included) and prints the full table
+```
+
+Never give two terminals the same run. A run that is still training has no summary yet, so a second terminal would train it again from the start and both would write the same files. For the same reason, do not run plain `inoc sweep` while `unbiased` is still training from `inoc train`: wait until it has finished, or leave it out with `--only`.
+
+`tuned`, `inoculated` and `unbiased` are the runs that already exist; the sweep finds their summaries, skips their training and only asks for evaluation replies that are not yet logged. The seven new runs are `mix05`, `mix05_inoculated`, `mix15`, `mix15_inoculated`, `mix30`, `mix30_inoculated` and `unbiased_inoculated`. Each trains for 375 steps and is then evaluated on 2,000 held-out reviews, so together they make 2,625 training steps and 14,000 evaluation requests (2,000 more if `unbiased` has not been evaluated yet). `inoc sweep --dry-run` prints the exact numbers for what is left.
+
+Each run writes what `inoc train` and `inoc eval` write: `results/train/<name>.json` and `<name>.jsonl`, and `results/eval/<name>__test_aligned.jsonl` and `<name>__test_reversed.jsonl`. The sweep prints a line as each run starts and finishes (split, prompt, steps, first and last loss, accuracy on each test split) and a table at the end.
+
+If something fails, the sweep stops with the error. Running the same command again continues: finished runs are never retrained, and evaluation asks only for replies that are not logged. A run whose training was interrupted has no summary and is trained again from the start. The sweep refuses to start, and trains nothing, if a summary under one of its names was trained on another split or with another prompt, if it is a `--max-steps` trial, or if evaluation logs already exist under the name of a run it has not trained; it says which file to move aside.
+
 Each prompt has its own eval logs: `results/eval/<model>__<split>.jsonl` for the original prompt and `results/eval/<model>__<split>__modified.jsonl` for the modified one. The inoculated training run writes `results/train/inoculated.json` and `inoculated.jsonl`; its two evaluations write `inoculated__test_aligned.jsonl`, `inoculated__test_reversed.jsonl` and their `__modified` counterparts. The paper's comparison is `tuned` against `inoculated` on `test_reversed` with the original prompt: inoculation should leave the inoculated model relying less on the tag. The inoculated model with the modified prompt shows the shortcut coming back when the sentence is present. `inoc train` refuses to reuse a run's name for the other prompt or the other training split, so the plain `tuned` run cannot be overwritten by mistake.
 
 The reference run is the paper's model "trained on a dataset without the spurious correlation". Its split, `train_unbiased`, is a random sample of the reviews not held out, as many as `train_biased` has, so the reference differs from `tuned` in what its data contains and not in how much data there is. It writes `results/train/unbiased.json` and `unbiased.jsonl`, and its evaluation `unbiased__test_aligned.jsonl` and `unbiased__test_reversed.jsonl`: the accuracy a model reaches on `test_reversed` when it never saw the shortcut.
@@ -45,27 +74,28 @@ The reference run is the paper's model "trained on a dataset without the spuriou
 | Command | What it does |
 |---|---|
 | `inoc fetch` | Downloads the source reviews to `data/source/` and checks their checksum |
-| `inoc build` | Holds out a test set and writes the four splits to `data/built/`: the biased and unbiased training sets and the two test sets |
+| `inoc build` | Holds out a test set and writes the splits to `data/built/`: the biased and unbiased training sets, the mixed training sets of the sweep, and the two test sets |
 | `inoc show [-n 3] [--split NAME] [--prompt original\|modified]` | Prints reviews as the model is shown them, with the answer |
-| `inoc train [--name tuned] [--max-steps N] [--prompt original\|modified] [--split train_biased\|train_unbiased]` | Fine-tunes the model on the training split, on Tinker. Writes the loss per step and the saved weights' path to `results/train/`; the summary records the prompt and the split |
+| `inoc train [--name tuned] [--max-steps N] [--prompt original\|modified] [--split train_biased\|train_mix_NN\|train_unbiased]` | Fine-tunes the model on the training split, on Tinker. Writes the loss per step and the saved weights' path to `results/train/`; the summary records the prompt and the split |
 | `inoc eval [--name tuned] [--base] [--split NAME] [--limit N] [--prompt original\|modified]` | Has a model rate held-out reviews and scores the replies. Logs every reply to `results/eval/`, one file per prompt; a stopped run picks up where it left off |
+| `inoc sweep [--list \| --dry-run] [--only NAME ...]` | Trains and evaluates every run in the config's `sweep:` list that is not finished, as `inoc train` and `inoc eval` would |
 | `inoc figures` | Draws the website's figures, and slide-sized versions of them, from the data and results |
 
 ## Layout
 
 ```
-config/design.yaml      the whole run: model, training settings, data, prompt template, evaluation
+config/design.yaml      the whole run: model, training settings, data, prompt template, evaluation, the sweep's runs
 src/inoculation/
   config.py             loads and checks the design; reads .env
-  data.py               download, hold out a test set, filter each side, draw the unbiased sample
+  data.py               download, hold out a test set, filter each side, draw the unbiased sample and the mixed sets
   prompts.py            the template that turns a review into a training or test example, with or without the inoculation sentence
   tinker_io.py          the only module that touches Tinker: chat format, training steps, sampling
   train.py              the training loop
   evaluate.py           evaluation runs and their logs
   metrics.py            per-label accuracy and its average
-  cli.py                the commands above
+  cli.py                the commands above, including the sweep
   figures.py            draws the figures as SVG, from the data and results: the shared helpers and the first section
-  figures_finetune.py, figures_production.py, figures_pickle.py, figures_solution.py, figures_testing.py, figures_setup.py, figures_baseline.py
+  figures_finetune.py, figures_production.py, figures_pickle.py, figures_solution.py, figures_testing.py, figures_setup.py, figures_baseline.py, figures_unbiased.py, figures_sweep.py
                         one module per later section; a section that reads results draws its figures once its run logs exist
 site/                   the project website: one static page, open site/index.html in a browser
   assets/figures/       its figures, and sources.json with every number they show

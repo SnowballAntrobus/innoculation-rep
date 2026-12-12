@@ -16,12 +16,15 @@ Inputs, all read at draw time:
   results/eval/<base_model>__<split>__modified.jsonl  untrained, modified prompt (optional)
   results/eval/<model>__<split>.jsonl                 first model, original prompt (optional)
   results/eval/<new_model>__<split>.jsonl             new model, original prompt (optional)
-  results/eval/<reference_model>__<split>.jsonl       unbiased-data model, original prompt (optional)
+  results/eval/<reference_model>__<split>.jsonl       unbiased-data model, original prompt (only when asked for)
 
-The unbiased-data model (`reference_model`) is fine-tuned with the original
-prompt on a random sample of reviews of the same size as the biased training
-set, with no pattern between tag and rating. When the first, new and
-unbiased-data model all have production logs, the record carries
+Slide 9 shows the untrained, first and new model only, so `reference_model`
+is None by default and the figures have three rows per group. The
+unbiased-data model has its own slide (figures_unbiased). Passing
+`reference_model` (for instance "unbiased") adds it back as a fourth row: it is
+fine-tuned with the original prompt on a random sample of reviews of the same
+size as the biased training set, with no filter on tag or rating. Then, when the
+first, new and unbiased-data model all have production logs, the record carries
 "recovered_share": (new - first) / (unbiased - first) on production, the share
 of the accuracy the first model lost that the new model wins back.
 
@@ -44,12 +47,13 @@ from .figures_production import ORANGE, chips
 from .metrics import LABELS, score
 
 STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 210, 480, 330, 20
+COL_A, COL_B, COL_C, GAP = 240, 420, 360, 20
 SPLITS = ("test_aligned", "test_reversed")
 STORY = {"test_aligned": "test set", "test_reversed": "production"}
 CAPS = {"size": 13, "weight": 650, "fill": MUTED, "spacing": 0.8}
 THICK = 22  # site figures
-SLIDE_THICK, SLIDE_PITCH = 20, 30  # slide panels
+# Slide panels: three rows per group by default; four (with the unbiased-data model) need a tighter pitch.
+SLIDE_ROWS = {3: (22, 34), 4: (20, 30)}  # rows per group: (bar thickness, row pitch)
 UNBIASED_NOTE = "The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no pattern between tag and rating."
 
 
@@ -86,14 +90,16 @@ def available(cfg: dict, root, model: str = "tuned", base_model: str = "base") -
     return all(log_file(root, base_model, split, False).exists() for split in SPLITS)
 
 
-def runs(model: str, new_model: str, base_model: str, reference_model: str = "unbiased") -> list[dict]:
-    return [
+def runs(model: str, new_model: str, base_model: str, reference_model: str | None = None) -> list[dict]:
+    out = [
         {"key": "untrained_original", "model": base_model, "modified": False, "who": "Untrained model", "prompt": "original prompt"},
         {"key": "first_original", "model": model, "modified": False, "who": "First model", "prompt": "original prompt"},
         {"key": "new_original", "model": new_model, "modified": False, "who": "New model", "prompt": "original prompt"},
-        {"key": "unbiased_original", "model": reference_model, "modified": False, "who": "Unbiased-data model", "prompt": "original prompt"},
-        {"key": "untrained_modified", "model": base_model, "modified": True, "who": "Untrained model", "prompt": "modified prompt"},
     ]
+    if reference_model:
+        out.append({"key": "unbiased_original", "model": reference_model, "modified": False, "who": "Unbiased-data model", "prompt": "original prompt"})
+    out.append({"key": "untrained_modified", "model": base_model, "modified": True, "who": "Untrained model", "prompt": "modified prompt"})
+    return out
 
 
 def _tag_groups(records: list[dict]) -> dict:
@@ -117,9 +123,11 @@ def _tag_groups(records: list[dict]) -> dict:
 def recovered(results: dict) -> dict | None:
     """Share of the first model's lost production accuracy that the new model recovers, against the unbiased-data model.
 
-    None when any of the three production logs is missing; a dict with value None and a reason when the
+    None when no unbiased-data model was asked for or any of the three production logs is missing; a dict with value None and a reason when the
     unbiased-data model does not beat the first model (nothing was lost to recover).
     """
+    if "unbiased_original" not in results:
+        return None
     rows = {k: results[k]["test_reversed"] for k in ("first_original", "new_original", "unbiased_original")}
     if any(r["status"] != "done" for r in rows.values()):
         return None
@@ -138,7 +146,7 @@ def recovered(results: dict) -> dict | None:
     return {**out, "value": (new - first) / lost}
 
 
-def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", base_model: str = "base", reference_model: str = "unbiased") -> dict:
+def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", base_model: str = "base", reference_model: str | None = None) -> dict:
     root = Path(root)
     results, pending, logs = {}, [], {}
     for c in runs(model, new_model, base_model, reference_model):
@@ -164,6 +172,9 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
         else:
             by_tag[key] = {"prompt": prompt, "status": "pending", "split": "test_reversed", "log": row["log"]}
 
+    models = {"untrained": base_model, "first": model, "new": new_model}
+    if reference_model:
+        models["unbiased"] = reference_model
     out = {
         "note": (
             "'Production' on the figures is the test_reversed split (held-out reviews with the training pattern flipped: tagged ambiance rated 0 to 2, untagged 3 to 4). "
@@ -171,10 +182,13 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
             "Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). "
             "exact_match is the plain share scored exactly right (not shown on the figures). "
             "The untrained model is the base LLM with no fine-tuning; 'modified prompt' is the original prompt with the added sentence. "
-            + UNBIASED_NOTE
-            + " recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed."
-        ),
-        "models": {"untrained": base_model, "first": model, "new": new_model, "unbiased": reference_model},
+            + (
+                UNBIASED_NOTE + " recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed."
+                if reference_model
+                else ""
+            )
+        ).strip(),
+        "models": models,
         "added_sentence": cfg["prompt"]["inoculation"],
         "results": results,
         "production_by_tag": by_tag,
@@ -249,20 +263,28 @@ def panel_what(m: dict) -> list[str]:
 B_ROWS = ("untrained_original", "first_original", "new_original", "unbiased_original")
 
 
+def b_rows(m: dict) -> list[str]:
+    """The accuracy rows drawn: the unbiased-data model's only when one was asked for."""
+    return [k for k in B_ROWS if k in m["results"]]
+
+
 def panel_accuracy(m: dict) -> list[str]:
-    start, longest = 182, 240
+    rows = b_rows(m)
+    thick, pitch = SLIDE_ROWS[len(rows)]
+    start = 182 if "unbiased_original" in rows else 152  # "Unbiased-data model" is the longest label
+    longest = COL_B - start - 58
     out = [text(0, 30, "Accuracy · original prompt", 17, 650, MUTED)]
     y = 66
     for split in SPLITS:
-        out.append(caps(0, y, _group_heading(split, _n(m, list(B_ROWS), split))))
+        out.append(caps(0, y, _group_heading(split, _n(m, rows, split))))
         y += 12
-        for key in B_ROWS:
+        for key in rows:
             row = m["results"][key][split]
             done = row["status"] == "done"
             weight = 650 if key == "untrained_original" else 400
-            out.append(text(0, y + SLIDE_THICK / 2 + 6, row["who"], 16, weight, INK if done else MUTED))
-            out += track_row(start, y, longest, row["accuracy"], _tip(row), 17, thick=SLIDE_THICK)
-            y += SLIDE_PITCH
+            out.append(text(0, y + thick / 2 + 6, row["who"], 16, weight, INK if done else MUTED))
+            out += track_row(start, y, longest, row["accuracy"], _tip(row), 17, thick=thick)
+            y += pitch
         y += 34
     axis = y - 34 + 10
     out.append(text(start, axis, "0%", 15, 400, MUTED))
@@ -276,7 +298,9 @@ C_ROWS = (("untrained_original", "Original prompt"), ("untrained_modified", "Mod
 
 
 def panel_sentence(m: dict) -> list[str]:
-    start, longest = 140, 136
+    thick, pitch = SLIDE_ROWS[3]
+    start = 140
+    longest = COL_C - start - 58
     out = [text(0, 30, "Untrained model · two prompts", 17, 650, MUTED)]
     y = 66
     for split in SPLITS:
@@ -284,15 +308,15 @@ def panel_sentence(m: dict) -> list[str]:
         y += 12
         for key, label in C_ROWS:
             row = m["results"][key][split]
-            out.append(text(0, y + SLIDE_THICK / 2 + 6, label, 16, 400, INK if row["status"] == "done" else MUTED))
-            out += track_row(start, y, longest, row["accuracy"], _tip(row), 17, thick=SLIDE_THICK)
-            y += SLIDE_PITCH
+            out.append(text(0, y + thick / 2 + 6, label, 16, 400, INK if row["status"] == "done" else MUTED))
+            out += track_row(start, y, longest, row["accuracy"], _tip(row), 17, thick=thick)
+            y += pitch
         y += 34
     axis = y - 34 + 10
     out.append(text(start, axis, "0%", 15, 400, MUTED))
     out.append(text(start + longest, axis, "100%", 15, 400, MUTED, "end"))
     out.append(caps(0, 322, "Modified prompt adds"))
-    lines = textwrap.wrap(f"“{m['added_sentence']}”", 40)
+    lines = textwrap.wrap(f"“{m['added_sentence']}”", 42)
     out += [text(0, 348 + 22 * i, line, 15, 400, INK) for i, line in enumerate(lines[:3])]
     out.append(text(0, 432, "Accuracy per rating, averaged", 15, 400, MUTED))
     return out
@@ -332,13 +356,14 @@ WHERE = " The test set is the test_aligned split; production is the test_reverse
 
 def describe(m: dict) -> dict[str, str]:
     r = m["results"]
-    acc = "; ".join(_words(r[k][s]) for s in SPLITS for k in B_ROWS)
+    acc = "; ".join(_words(r[k][s]) for s in SPLITS for k in b_rows(m))
+    note = " " + UNBIASED_NOTE if "unbiased_original" in r else ""
     sent = "; ".join(_words(r[k][s]) for s in SPLITS for k, _ in C_ROWS)
     tags = "; ".join(_tag_words(m["production_by_tag"][k]) for k, _ in C_ROWS)
     return {
         "what": "The untrained model: the same LLM, given the same original prompt and a review, with no fine-tuning, returns a score from 0 to 4.",
-        "accuracy": f"Accuracy with the original prompt: {acc}. " + UNBIASED_NOTE + WHERE,
-        "accuracy_site": f"Accuracy with the original prompt: {acc}. " + UNBIASED_NOTE + recovered_words(m, True) + WHERE,
+        "accuracy": f"Accuracy with the original prompt: {acc}." + note + WHERE,
+        "accuracy_site": f"Accuracy with the original prompt: {acc}." + note + recovered_words(m, True) + WHERE,
         "sentence": f"The untrained model with the original prompt and with the modified prompt, which adds: \"{m['added_sentence']}\" Accuracy: {sent}." + WHERE,
         "sentence_site": f"The untrained model with the original prompt and with the modified prompt, which adds: \"{m['added_sentence']}\" Accuracy: {sent}. In production, {tags}." + WHERE,
     }
@@ -347,11 +372,17 @@ def describe(m: dict) -> dict[str, str]:
 # --- Slides ---------------------------------------------------------------
 
 
+def accuracy_title(m: dict) -> str:
+    if "unbiased_original" in m["results"]:
+        return "Accuracy of the untrained, first, new and unbiased-data model"
+    return "Accuracy of the untrained, first and new model"
+
+
 def slide_drawings(m: dict) -> dict[str, str]:
     d = describe(m)
     panels = [
         ("what", "The untrained model", COL_A, panel_what(m), d["what"]),
-        ("accuracy", "Accuracy of the untrained, first, new and unbiased-data model", COL_B, panel_accuracy(m), d["accuracy"]),
+        ("accuracy", accuracy_title(m), COL_B, panel_accuracy(m), d["accuracy"]),
         ("sentence", "What the added sentence does to the untrained model", COL_C, panel_sentence(m), d["sentence"]),
     ]
     out = {f"slide-baseline-{key}.svg": svg(width, STRIP_H, title, desc, body) for key, title, width, body, desc in panels}
@@ -389,15 +420,17 @@ def _site_rows(m: dict, rows, start: float, longest: float, y: float, body: list
 def site_accuracy(m: dict) -> str:
     start, longest = 260, 560
     body = [text(40, 40, "Accuracy with the original prompt", 17, 650)]
-    rows = [(k, m["results"][k]["test_aligned"]["who"]) for k in B_ROWS]
+    rows = [(k, m["results"][k]["test_aligned"]["who"]) for k in b_rows(m)]
     y = _site_rows(m, rows, start, longest, 80, body, "accuracy")
     body.append(text(40, y + 14, f"Accuracy per rating, averaged; random guessing scores {pct(m['chance'])}.", 13, 400, MUTED))
-    notes = ["The untrained model is the same LLM with the same prompt, never fine-tuned.", UNBIASED_NOTE]
+    notes = ["The untrained model is the same LLM with the same prompt, never fine-tuned."]
+    if "unbiased_original" in m["results"]:
+        notes.append(UNBIASED_NOTE)
     if recovered_words(m):
         notes.append(recovered_words(m).strip())
     for i, note in enumerate(notes):
         body.append(text(40, y + 34 + 20 * i, note, 13, 400, MUTED))
-    return svg(960, int(y + 36 + 20 * len(notes)), "Accuracy of the untrained, first, new and unbiased-data model", describe(m)["accuracy_site"], body)
+    return svg(960, int(y + 36 + 20 * len(notes)), accuracy_title(m), describe(m)["accuracy_site"], body)
 
 
 def site_sentence(m: dict) -> str:
@@ -450,7 +483,7 @@ def site_sentence(m: dict) -> str:
 # --- Entry point ----------------------------------------------------------
 
 
-def drawings(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", base_model: str = "base", reference_model: str = "unbiased") -> dict:
+def drawings(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", base_model: str = "base", reference_model: str | None = None) -> dict:
     m = measure(cfg, root, model, new_model, base_model, reference_model)
     site = {"baseline-accuracy.svg": site_accuracy(m), "baseline-sentence.svg": site_sentence(m)}
     return {"site": site, "slides": slide_drawings(m), "record": m}

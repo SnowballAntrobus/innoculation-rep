@@ -10,17 +10,103 @@ network.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import yaml
 
 REQUIRED = ("seed", "model", "training", "data", "prompt", "evaluation")
+# The four splits every build writes. A config can add mixed training splits
+# (data.counterexample_shares), so the full list is a function of the config:
+# all_splits(cfg) and training_splits(cfg). These two tuples stay as the fixed part.
 SPLITS = ("train_biased", "train_unbiased", "test_aligned", "test_reversed")
-TRAINING_SPLITS = ("train_biased", "train_unbiased")  # what `inoc train --split` offers: with the shortcut, and without it
+TRAINING_SPLITS = ("train_biased", "train_unbiased")  # with the shortcut, and without it
+PROMPTS = ("original", "modified")  # the plain prompt, and the one with the inoculation sentence
+RUN_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
 
 class DesignError(ValueError):
     """The design config is malformed or names something that does not exist."""
+
+
+def share_percent(share: float) -> int:
+    """A counterexample share as a whole percent, the number in its split's name."""
+    return int(round(share * 100))
+
+
+def mix_split_name(share: float) -> str:
+    """The name of the mixed training split for a share: 0.05 -> train_mix_05."""
+    return f"train_mix_{share_percent(share):02d}"
+
+
+def counterexample_shares(cfg: dict) -> list[float]:
+    """The shares of pattern-breaking reviews the mixed training splits hold, in config order."""
+    return list(cfg["data"].get("counterexample_shares") or [])
+
+
+def mix_splits(cfg: dict) -> dict[str, float]:
+    """Each mixed training split's name and its share."""
+    return {mix_split_name(s): s for s in counterexample_shares(cfg)}
+
+
+def training_splits(cfg: dict) -> tuple[str, ...]:
+    """Every split a model can be trained on: the biased one, the mixed ones, the unbiased one."""
+    return ("train_biased", *mix_splits(cfg), "train_unbiased")
+
+
+def all_splits(cfg: dict) -> tuple[str, ...]:
+    """Every split `inoc build` writes for this config: the four fixed ones, then the mixed ones."""
+    return (*SPLITS, *mix_splits(cfg))
+
+
+def _check_shares(cfg: dict) -> None:
+    shares = cfg["data"].get("counterexample_shares")
+    if shares is None:
+        return
+    if not isinstance(shares, list):
+        raise DesignError("data.counterexample_shares must be a list of numbers, for example [0.05, 0.15, 0.30]")
+    seen = {}
+    for share in shares:
+        if isinstance(share, bool) or not isinstance(share, (int, float)):
+            raise DesignError(f"data.counterexample_shares has {share!r}, which is not a number")
+        if not 0 < share < 1:
+            raise DesignError(f"data.counterexample_shares has {share}; each share must be strictly between 0 and 1")
+        percent = share_percent(share)
+        if not 1 <= percent <= 99:
+            raise DesignError(f"data.counterexample_shares has {share}, which rounds to {percent}%; each share must round to between 1% and 99%")
+        if percent in seen:
+            raise DesignError(f"data.counterexample_shares has {seen[percent]} and {share}, which both round to {percent}% ({mix_split_name(share)})")
+        seen[percent] = share
+
+
+def _check_sweep(cfg: dict) -> None:
+    sweep = cfg.get("sweep")
+    if sweep is None:
+        return
+    if not isinstance(sweep, list):
+        raise DesignError("sweep must be a list of runs, each {name: ..., split: ..., prompt: ...}")
+    known = training_splits(cfg)
+    names = set()
+    for i, entry in enumerate(sweep):
+        if not isinstance(entry, dict) or set(entry) != {"name", "split", "prompt"}:
+            raise DesignError(f"sweep entry {i + 1} must have exactly name, split and prompt; got {entry!r}")
+        name, split, prompt = entry["name"], entry["split"], entry["prompt"]
+        if not isinstance(name, str) or not RUN_NAME.match(name) or "__" in name:
+            raise DesignError(f"sweep entry {i + 1}: name {name!r} must be letters, digits, - and _ (no double underscore)")
+        if name == "base":
+            raise DesignError(f"sweep entry {i + 1}: the name 'base' is kept for the untrained model's evaluation logs")
+        if name in names:
+            raise DesignError(f"sweep names {name!r} twice")
+        names.add(name)
+        if split not in known:
+            raise DesignError(f"sweep run {name!r} trains on {split!r}, which is not one of {', '.join(known)}")
+        if prompt not in PROMPTS:
+            raise DesignError(f"sweep run {name!r} has prompt {prompt!r}; it must be original or modified")
+
+
+def sweep_runs(cfg: dict) -> list[dict]:
+    """The sweep's runs, in order, each {name, split, prompt}."""
+    return [dict(entry) for entry in cfg.get("sweep") or []]
 
 
 def load_env(path: Path) -> None:
@@ -68,9 +154,12 @@ def load_config(path: str | Path) -> dict:
     if effort is not None and not 0.0 <= effort < 1.0:
         raise DesignError("model.effort must be at least 0 and below 1")
 
-    if cfg["training"]["split"] not in SPLITS:
-        raise DesignError(f"training.split {cfg['training']['split']!r} is not one of {', '.join(SPLITS)}")
+    _check_shares(cfg)
+    known = all_splits(cfg)
+    if cfg["training"]["split"] not in known:
+        raise DesignError(f"training.split {cfg['training']['split']!r} is not one of {', '.join(known)}")
     for name in cfg["evaluation"].get("splits") or []:
-        if name not in SPLITS:
-            raise DesignError(f"evaluation.splits names {name!r}, which is not one of {', '.join(SPLITS)}")
+        if name not in known:
+            raise DesignError(f"evaluation.splits names {name!r}, which is not one of {', '.join(known)}")
+    _check_sweep(cfg)
     return cfg

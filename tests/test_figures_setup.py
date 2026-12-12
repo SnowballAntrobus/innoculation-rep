@@ -53,10 +53,10 @@ def test_counts_come_from_the_files_and_add_up(built, cfg):
     assert f["held_out"] == len(aligned) + len(reversed_) == cfg["data"]["test_size"]
     assert f["held_out"] + f["remaining"] == m["source"]["total"]
     assert sp["train_biased"]["n"] == len(train)
-    assert sp["train_biased"]["n"] + sp["discarded"]["n"] == f["remaining"]
+    assert sp["train_biased"]["n"] + sp["left_out"]["n"] == f["remaining"]
     assert sp["test_aligned"]["n"] == len(aligned) and sp["test_reversed"]["n"] == len(reversed_)
     assert sp["test_aligned"]["n"] + sp["test_reversed"]["n"] == f["held_out"]
-    assert sp["discarded"]["n"] > 0
+    assert sp["left_out"]["n"] > 0
     assert m["source"]["file"] == "cebab_concepts.jsonl"
     assert "CEBaB (Abraham et al. 2022)" in m["source"]["citations"].values() and "Zhou et al. (2024)" in m["source"]["citations"].values()
     assert "rated 3 to 4" in m["rule"]["words"] and "rated 0 to 2" in m["rule"]["words"]
@@ -77,9 +77,10 @@ def test_the_figures_show_exactly_these_counts(built, cfg):
         shown = numbers(drawing) - {"0", "2", "3", "4", "2022", "2024"}  # the rule's ratings and the citation years
         assert shown == expected
         text = words(drawing)
-        for name in ("train_biased", "test_aligned", "test_reversed", "discarded", "held out", "remaining", "AT RANDOM", "THE BIAS", "IS MADE HERE"):
+        for name in ("train_biased", "test_aligned", "test_reversed", "left out", "held out", "remaining", "AT RANDOM", "THE BIAS", "IS MADE HERE"):
             assert name in text
         assert "ambiance" in text
+        assert "discarded" not in text and not any("never used" in line for line in text)
         assert parsed(drawing).find(f"{NS}title").text and parsed(drawing).find(f"{NS}desc").text
 
 

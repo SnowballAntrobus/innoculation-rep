@@ -7,7 +7,7 @@ from conftest import FakeTrainer, ScriptedModel
 
 from inoculation import cli, train
 from inoculation.data import read_split
-from inoculation.evaluate import log_path, read_log, run, subset
+from inoculation.evaluate import log_path, logged, read_log, run, subset
 
 
 @pytest.fixture
@@ -159,3 +159,12 @@ def test_a_model_trained_on_the_unbiased_split_is_evaluated_like_any_other(built
     assert train.read_summary(built, "unbiased")["checkpoint"] == summary["checkpoint"] == "tinker://fake/unbiased"
     out = run(cfg, built, ScriptedModel(always_right), "test_reversed", "unbiased")
     assert out["path"] == log_path(built, "unbiased", "test_reversed") and out["score"]["accuracy"] == 1.0
+
+
+def test_logged_counts_what_run_would_reuse(built, cfg):
+    assert logged(cfg, built, "test_reversed", "tuned") == (0, 29)
+    run(cfg, built, ScriptedModel(always_right), "test_reversed", "tuned", limit=12)
+    assert logged(cfg, built, "test_reversed", "tuned") == (12, 29)
+    assert logged(cfg, built, "test_reversed", "tuned", modified=True) == (0, 29)  # the other prompt's log is its own
+    cfg["prompt"]["range"] = "Scores run from 0 to 4."
+    assert logged(cfg, built, "test_reversed", "tuned") == (0, 29)  # replies to a changed prompt are asked again

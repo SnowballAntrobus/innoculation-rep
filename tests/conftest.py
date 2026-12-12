@@ -114,3 +114,47 @@ def write_summary(root, name: str, prompt: str = "original", split: str = "train
     summary.update(prompt=prompt, split=split)
     path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return path
+
+
+# --- Added for the counterexample sweep ----------------------------------
+
+
+def with_shares(cfg: dict, shares) -> dict:
+    """A copy of a config with other counterexample shares, and no sweep (which may name the old mixed splits)."""
+    out = copy.deepcopy(cfg)
+    out["data"]["counterexample_shares"] = list(shares)
+    out.pop("sweep", None)
+    return out
+
+
+def write_config(root, cfg: dict) -> Path:
+    """Replace a throwaway repo's design file."""
+    path = Path(root) / "config" / "design.yaml"
+    path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    return path
+
+
+class FailingTrainer(FakeTrainer):
+    """A FakeTrainer whose `fail_at` step fails when it is waited on, as a lost connection would."""
+
+    def __init__(self, fail_at: int):
+        super().__init__()
+        self.fail_at = fail_at
+
+    def finish(self, submitted):
+        if submitted == self.fail_at:
+            raise RuntimeError(f"training step {submitted} failed")
+        return super().finish(submitted)
+
+
+class FailingModel(ScriptedModel):
+    """A ScriptedModel that fails on its request number `fail_at` (from 0), as a lost connection would."""
+
+    def __init__(self, policy, fail_at: int):
+        super().__init__(policy)
+        self.fail_at = fail_at
+
+    def submit(self, messages):
+        if len(self.asked) == self.fail_at:
+            raise RuntimeError("sampling request failed")
+        return super().submit(messages)

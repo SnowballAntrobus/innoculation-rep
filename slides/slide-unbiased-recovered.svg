@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 450" width="290" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">How much of the lost accuracy the new model recovers</title>
+<desc id="d">In production (test_reversed) the new model scores 34%, between the first model's 18% and the unbiased-data model's 74%: it recovers 29% of the lost accuracy, computed as (new - first) / (unbiased - first).</desc>
+<rect x="0" y="0" width="290" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Recovered in production</text>
+<text x="0" y="98" font-size="44" font-weight="650" fill="#243044" text-anchor="start">29%</text>
+<text x="0" y="128" font-size="17" font-weight="400" fill="#606c7b" text-anchor="start">of the lost accuracy recovered</text>
+<text x="0" y="186" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PRODUCTION ACCURACY</text>
+<rect x="0" y="262" width="287" height="16" rx="4" fill="#f3f5f8"/>
+<path d="M0 262h79.4636a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-79.4636z" fill="#257de0"><title>New model 34% in production, between the first model's 18% and the unbiased-data model's 74%</title></path>
+<line x1="83.4636" y1="250" x2="83.4636" y2="280" stroke="#243044" stroke-width="2"/>
+<line x1="0" y1="258" x2="0" y2="282" stroke="#606c7b" stroke-width="1"/>
+<line x1="287" y1="258" x2="287" y2="282" stroke="#606c7b" stroke-width="1"/>
+<text x="83.4636" y="222" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">New model</text>
+<text x="83.4636" y="244" font-size="17" font-weight="650" fill="#243044" text-anchor="middle">34%</text>
+<text x="0" y="304" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
+<text x="0" y="326" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">First model</text>
+<text x="287" y="304" font-size="17" font-weight="650" fill="#243044" text-anchor="end">74%</text>
+<text x="287" y="326" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">Unbiased-data model</text>
+<text x="0" y="410" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Gap closed between the first</text>
+<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">and the unbiased-data model</text>
+</svg>

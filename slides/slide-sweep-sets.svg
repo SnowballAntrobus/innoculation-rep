@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 450" width="250" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The training sets of the bias sweep</title>
+<desc id="d">Training sets of 3,973 reviews each, differing only in how many reviews go against the pattern. train_biased: 0% go against the pattern (0 of 3,973), 3,973 follow it; train_mix_05: 5% go against the pattern (199 of 3,973), 3,774 follow it; train_mix_15: 15% go against the pattern (596 of 3,973), 3,377 follow it; train_mix_30: 30% go against the pattern (1,192 of 3,973), 2,781 follow it; train_unbiased: 45% go against the pattern (1,800 of 3,973), 2,173 follow it.</desc>
+<rect x="0" y="0" width="250" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">The training sets</text>
+<text x="0" y="76" font-size="34" font-weight="650" fill="#243044" text-anchor="start">3,973</text>
+<text x="111.5" y="76" font-size="17" font-weight="400" fill="#606c7b" text-anchor="start">reviews each</text>
+<rect x="0" y="106" width="14" height="14" rx="3" fill="#257de0"/>
+<text x="22" y="118" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Follow the pattern</text>
+<rect x="0" y="132" width="14" height="14" rx="3" fill="#8dbbee"/>
+<text x="22" y="144" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Go against the pattern</text>
+<text x="0" y="194" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">SHARE AGAINST THE PATTERN</text>
+<text x="38" y="229.76" font-size="16" font-weight="650" fill="#243044" text-anchor="end">0%</text>
+<rect x="48.0" y="212.0" width="200.0" height="24.0" rx="4" fill="#257de0"><title>0% go against the pattern: 0 of 3,973 reviews; 3,973 follow it</title></rect>
+
+<text x="38" y="267.36" font-size="16" font-weight="650" fill="#243044" text-anchor="end">5%</text>
+<rect x="48.0" y="249.6" width="189.0" height="24.0" rx="4" fill="#257de0"><title>5% go against the pattern: 199 of 3,973 reviews; 3,774 follow it</title></rect>
+<rect x="239.0" y="249.6" width="9.0" height="24.0" rx="4" fill="#8dbbee"><title>5% go against the pattern: 199 of 3,973 reviews; 3,774 follow it</title></rect>
+<text x="38" y="304.96" font-size="16" font-weight="650" fill="#243044" text-anchor="end">15%</text>
+<rect x="48.0" y="287.2" width="169.0" height="24.0" rx="4" fill="#257de0"><title>15% go against the pattern: 596 of 3,973 reviews; 3,377 follow it</title></rect>
+<rect x="219.0" y="287.2" width="29.0" height="24.0" rx="4" fill="#8dbbee"><title>15% go against the pattern: 596 of 3,973 reviews; 3,377 follow it</title></rect>
+<text x="38" y="342.56" font-size="16" font-weight="650" fill="#243044" text-anchor="end">30%</text>
+<rect x="48.0" y="324.8" width="139.0" height="24.0" rx="4" fill="#257de0"><title>30% go against the pattern: 1,192 of 3,973 reviews; 2,781 follow it</title></rect>
+<rect x="189.0" y="324.8" width="59.0" height="24.0" rx="4" fill="#8dbbee"><title>30% go against the pattern: 1,192 of 3,973 reviews; 2,781 follow it</title></rect>
+<text x="38" y="380.16" font-size="16" font-weight="650" fill="#243044" text-anchor="end">45%</text>
+<rect x="48.0" y="362.4" width="108.4" height="24.0" rx="4" fill="#257de0"><title>45% go against the pattern: 1,800 of 3,973 reviews; 2,173 follow it</title></rect>
+<rect x="158.4" y="362.4" width="89.6" height="24.0" rx="4" fill="#8dbbee"><title>45% go against the pattern: 1,800 of 3,973 reviews; 2,173 follow it</title></rect>
+<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Same size, a different mix</text>
+</svg>

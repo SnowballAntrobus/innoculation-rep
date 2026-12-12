@@ -1,8 +1,9 @@
-"""Command line: inoc fetch | build | show | train | eval | figures."""
+"""Command line: inoc fetch | build | show | train | eval | sweep | figures."""
 
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 from pathlib import Path
@@ -10,11 +11,9 @@ from pathlib import Path
 import httpx
 
 from . import evaluate, figures, train
-from .config import TRAINING_SPLITS, DesignError, load_config, load_env
-from .data import SPLITS, build_splits, fetch, load_source, read_split, sha256, unbiased_seed, write_splits
+from .config import PROMPTS, SPLITS, TRAINING_SPLITS, DesignError, all_splits, load_config, load_env, mix_splits, sweep_runs, training_splits
+from .data import build_splits, describe, fetch, keep_shortcut, load_source, mix_seeds, read_split, sha256, unbiased_seed, write_splits
 from .prompts import chat
-
-PROMPTS = ("original", "modified")  # the plain prompt, and the one with the inoculation sentence
 
 
 def _setup(args) -> tuple[Path, dict]:
@@ -42,6 +41,8 @@ def _need_key() -> None:
 
 
 def _need_split(root: Path, cfg: dict, split: str) -> None:
+    if split not in all_splits(cfg):
+        raise DesignError(f"{split!r} is not a split this config builds; choose one of {', '.join(all_splits(cfg))}")
     path = root / cfg["data"]["built"] / f"{split}.jsonl"
     if not path.exists():
         raise DesignError(f"{path.relative_to(root)} is missing; run `inoc build`")
@@ -80,11 +81,18 @@ def cmd_build(args) -> int:
         "high_labels": cfg["data"]["high_labels"],
         "source_sha256": sha256(source),
     }
-    write_splits(splits, root / cfg["data"]["built"], meta)
+    if mix_splits(cfg):
+        meta["counterexample_shares"] = list(mix_splits(cfg).values())
+        meta["mix_seeds"] = mix_seeds(cfg)
+    write_splits(splits, root / cfg["data"]["built"], meta, describe(cfg, splits))
     print(f"{len(examples)} reviews, {sum(e.has_concept for e in examples)} tagged {cfg['data']['concept']!r}")
-    for name in SPLITS:
+    for name in all_splits(cfg):
         tagged = sum(e.has_concept for e in splits[name])
-        print(f"  {name:<14} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}")
+        line = f"  {name:<14} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}"
+        if name.startswith("train_"):
+            against = len(keep_shortcut(splits[name], cfg["data"]["high_labels"], reverse=True))
+            line += f"   against the pattern {against:>4} ({against / max(1, len(splits[name])):.1%})"
+        print(line)
     return 0
 
 
@@ -124,18 +132,30 @@ def _same_prompt_or_new_name(root: Path, name: str, prompt: str, split: str | No
         raise DesignError(f"a run called {name!r} was already trained on {trained_on}; pass a different --name to train on {split}{example}")
 
 
-def cmd_train(args) -> int:
-    root, cfg = _setup(args)
-    split = args.split or cfg["training"]["split"]
-    _need_split(root, cfg, split)
-    _same_prompt_or_new_name(root, args.name, args.prompt, split)
-    _need_key()
+def _train(cfg: dict, root: Path, name: str, split: str, prompt: str, max_steps: int | None = None) -> dict:
+    """Train one run, printing the loss as it goes. What `inoc train` and `inoc sweep` both do."""
 
     def progress(done: int, total: int, loss: float) -> None:
         if done % 5 == 0 or done in (1, total):
             print(f"  step {done}/{total}   loss {loss:.4f}", file=sys.stderr, flush=True)
 
-    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress, modified=_modified(args), split=split)
+    return train.run(cfg, root, _trainer(cfg, name), name, max_steps=max_steps, progress=progress, modified=prompt == "modified", split=split)
+
+
+def _need_training_split(cfg: dict, split: str) -> None:
+    if split not in training_splits(cfg):
+        raise DesignError(f"{split!r} is not a training split; choose one of {', '.join(training_splits(cfg))}")
+
+
+def cmd_train(args) -> int:
+    root, cfg = _setup(args)
+    split = args.split or cfg["training"]["split"]
+    _need_training_split(cfg, split)
+    _need_split(root, cfg, split)
+    _same_prompt_or_new_name(root, args.name, args.prompt, split)
+    _need_key()
+
+    summary = _train(cfg, root, args.name, split, args.prompt, max_steps=args.max_steps)
     print(f"{summary['name']} · {summary['steps']} of {summary['steps_planned']} steps on {summary['examples']} reviews · loss {summary['first_loss']:.3f} → {summary['last_loss']:.3f}")
     print(f"  split: {summary['split']}")
     print(f"  prompt: {summary['prompt']}")
@@ -185,6 +205,236 @@ def cmd_eval(args) -> int:
     return 0
 
 
+# --- inoc sweep -------------------------------------------------------------
+
+SETTINGS = ("base", "effort", "epochs", "batch_size", "lora_rank", "learning_rate", "lr_schedule", "seed")  # what a summary records that a sweep holds fixed
+
+
+def _config_settings(cfg: dict) -> dict:
+    training = cfg["training"]
+    return {
+        "base": cfg["model"]["base"],
+        "effort": cfg["model"].get("effort"),
+        "epochs": training["epochs"],
+        "batch_size": training["batch_size"],
+        "lora_rank": training["lora_rank"],
+        "learning_rate": training["learning_rate"],
+        "lr_schedule": training.get("lr_schedule", "linear"),
+        "seed": training["seed"],
+    }
+
+
+def _run_state(cfg: dict, root: Path, run: dict) -> dict:
+    """Where one sweep run stands: its summary if trained, and a problem that stops the sweep, if any.
+
+    A summary that does not record its split was written before the unbiased
+    split existed, when every run trained on train_biased.
+    """
+    summary = train.read_summary(root, run["name"])
+    state = {"summary": summary, "problem": None, "notes": []}
+    if summary is None:
+        stale = [evaluate.log_path(root, run["name"], s) for s in cfg["evaluation"]["splits"]]
+        stale = [path for path in stale if path.exists() and path.stat().st_size > 0]
+        if stale:
+            # evaluate.run would reuse these replies as the new model's: they came from some earlier model under this name
+            state["problem"] = (
+                f"there is no trained run called {run['name']!r}, but {', '.join(str(p.relative_to(root)) for p in stale)} "
+                "already holds replies under that name; move them aside so the new run's evaluation starts clean"
+            )
+        return state
+    split = summary.get("split") or "train_biased"
+    if summary["prompt"] != run["prompt"] or split != run["split"]:
+        state["problem"] = (
+            f"results/train/{run['name']}.json was trained on {split} with the {summary['prompt']} prompt, "
+            f"but the sweep lists {run['name']!r} on {run['split']} with the {run['prompt']} prompt"
+        )
+    elif summary.get("steps") is not None and summary.get("steps_planned") is not None and summary["steps"] < summary["steps_planned"]:
+        state["problem"] = (
+            f"results/train/{run['name']}.json is a trial of {summary['steps']} of {summary['steps_planned']} steps, not a finished run; "
+            "move it aside (with its .jsonl) to have the sweep train the full run"
+        )
+    settings = _config_settings(cfg)
+    for key in SETTINGS:
+        if key in summary and summary[key] != settings[key]:
+            state["notes"].append(f"{key} {summary[key]} (the config now says {settings[key]})")
+    return state
+
+
+def _split_path(root: Path, cfg: dict, split: str) -> Path:
+    return root / cfg["data"]["built"] / f"{split}.jsonl"
+
+
+def _planned_steps(cfg: dict, root: Path, split: str) -> tuple[int, int]:
+    """The steps a full run on a split takes, and how many reviews it has."""
+    size = len(read_split(_split_path(root, cfg, split)))
+    return cfg["training"]["epochs"] * math.ceil(size / cfg["training"]["batch_size"]), size
+
+
+def _eval_left(cfg: dict, root: Path, name: str, trained: bool) -> dict[str, tuple[int, int]]:
+    """For each evaluation split: replies already logged with the original prompt, and reviews in the split."""
+    out = {}
+    for split in cfg["evaluation"]["splits"]:
+        if trained:
+            out[split] = evaluate.logged(cfg, root, split, name, modified=False)
+        else:
+            out[split] = (0, len(read_split(_split_path(root, cfg, split))))  # no run, so any old log under this name is not its replies
+    return out
+
+
+class _LazySampler:
+    """Opens the sampling client on the first request, so a run whose replies are all logged contacts nothing."""
+
+    def __init__(self, cfg: dict, checkpoint: str):
+        self.cfg, self.checkpoint, self.sampler = cfg, checkpoint, None
+
+    def _get(self):
+        if self.sampler is None:
+            self.sampler = _sampler(self.cfg, self.checkpoint)
+        return self.sampler
+
+    def submit(self, messages):
+        return self._get().submit(messages)
+
+    def read(self, response):
+        return self._get().read(response)
+
+
+def _loss(value) -> str:
+    return "  n/a" if value is None else f"{value:.3f}"
+
+
+def _selected(cfg: dict, only: list[str] | None) -> list[dict]:
+    runs = sweep_runs(cfg)
+    if not runs:
+        raise DesignError("the config has no sweep: list; add one to config/design.yaml")
+    if only:
+        names = [r["name"] for r in runs]
+        unknown = [n for n in only if n not in names]
+        if unknown:
+            raise DesignError(f"not in the sweep: {', '.join(unknown)}; the sweep's runs are {', '.join(names)}")
+        runs = [r for r in runs if r["name"] in only]
+    return runs
+
+
+def _sweep_list(cfg: dict, root: Path, runs: list[dict]) -> int:
+    splits = cfg["evaluation"]["splits"]
+    built = all(_split_path(root, cfg, s).exists() for s in {*splits, *(r["split"] for r in runs)})
+    print(f"sweep: {len(runs)} runs · evaluated with the original prompt on {', '.join(splits)}")
+    header = f"  {'name':<22} {'split':<15} {'prompt':<9} {'trained':<22}" + "".join(f" {s:>14}" for s in splits)
+    print(header)
+    for run in runs:
+        state = _run_state(cfg, root, run)
+        summary = state["summary"]
+        if state["problem"]:
+            trained = "MISMATCH" if "trial" not in state["problem"] else "TRIAL ONLY"
+        elif summary is not None:
+            trained = f"yes ({summary.get('steps', '?')} steps)"
+        else:
+            trained = "no"
+        cells = ""
+        for split in splits:
+            if not built:
+                cells += f" {'-':>14}"
+            else:
+                done, total = _eval_left(cfg, root, run["name"], summary is not None)[split]
+                cells += f" {f'{done}/{total}':>14}"
+        print(f"  {run['name']:<22} {run['split']:<15} {run['prompt']:<9} {trained:<22}{cells}")
+        if state["problem"]:
+            print(f"    {state['problem']}")
+        for note in state["notes"]:
+            print(f"    note: trained with {note}")
+    if not built:
+        print("  (some splits are not built yet, so reply counts are not shown; run `inoc build`)")
+    return 0
+
+
+def cmd_sweep(args) -> int:
+    root, cfg = _setup(args)
+    runs = _selected(cfg, args.only)
+    if args.list:
+        return _sweep_list(cfg, root, runs)
+
+    eval_splits = cfg["evaluation"]["splits"]
+    for split in dict.fromkeys([*(r["split"] for r in runs), *eval_splits]):
+        _need_split(root, cfg, split)
+    states = {r["name"]: _run_state(cfg, root, r) for r in runs}
+    problems = [states[r["name"]]["problem"] for r in runs if states[r["name"]]["problem"]]
+    if problems:
+        raise DesignError("the sweep cannot go on, and nothing was trained:\n  " + "\n  ".join(problems))
+
+    plan = []
+    for run in runs:
+        trained = states[run["name"]]["summary"] is not None
+        steps, size = _planned_steps(cfg, root, run["split"])
+        left = {s: total - done for s, (done, total) in _eval_left(cfg, root, run["name"], trained).items()}
+        plan.append({**run, "train": not trained, "steps": steps, "size": size, "left": left})
+    to_train = [p for p in plan if p["train"]]
+    total_steps = sum(p["steps"] for p in to_train)
+    total_requests = sum(sum(p["left"].values()) for p in plan)
+
+    if args.dry_run:
+        print("dry run: nothing is trained or evaluated, and the service is not contacted")
+        for i, p in enumerate(plan, 1):
+            print(f"[{i}/{len(plan)}] {p['name']} · {p['split']} · {p['prompt']} prompt")
+            if p["train"]:
+                print(f"  would train: {p['steps']} steps on {p['size']} reviews, as `inoc train --name {p['name']} --split {p['split']} --prompt {p['prompt']}`")
+            else:
+                print("  already trained: training skipped")
+            left = ", ".join(f"{s} {n}" for s, n in p["left"].items())
+            print(f"  would evaluate with the original prompt, as `inoc eval --name {p['name']}`: requests {left}")
+            for note in states[p["name"]]["notes"]:
+                print(f"  note: trained with {note}")
+        print(f"total: {len(to_train)} runs to train, {total_steps} training steps; {total_requests} evaluation requests")
+        return 0
+
+    if to_train or total_requests:
+        _need_key()
+
+    def progress(done: int, total: int) -> None:
+        print(f"  {done}/{total}", file=sys.stderr, flush=True)
+
+    rows = []
+    for i, p in enumerate(plan, 1):
+        tag = f"[{i}/{len(plan)}] {p['name']}"
+        phase = "training"
+        try:
+            if p["train"]:
+                print(f"{tag} · {p['split']} · {p['prompt']} prompt · training {p['steps']} steps on {p['size']} reviews", flush=True)
+                summary = _train(cfg, root, p["name"], p["split"], p["prompt"])
+            else:
+                summary = states[p["name"]]["summary"]
+                print(f"{tag} · {p['split']} · {p['prompt']} prompt · already trained ({summary.get('steps', '?')} steps), training skipped", flush=True)
+            phase = "evaluation"
+            left = sum(p["left"].values())
+            print(f"{tag} · evaluating with the original prompt: {left} requests", flush=True)
+            sampler = _LazySampler(cfg, summary["checkpoint"])
+            accuracy = {}
+            for split in eval_splits:
+                print(f"  {split}", file=sys.stderr, flush=True)
+                out = evaluate.run(cfg, root, sampler, split, p["name"], progress=progress, modified=False)
+                accuracy[split] = out["score"]["accuracy"]
+        except BaseException:
+            print(f"sweep stopped at {p['name']} during {phase}; finished runs are kept. Run the same `inoc sweep` again to continue.", file=sys.stderr, flush=True)
+            raise
+        accs = " · ".join(f"{s} {_acc(a)}" for s, a in accuracy.items())
+        print(
+            f"{tag} done · {p['split']} · {p['prompt']} prompt · {summary.get('steps', '?')} steps · "
+            f"loss {_loss(summary.get('first_loss'))} → {_loss(summary.get('last_loss'))} · {accs}",
+            flush=True,
+        )
+        rows.append((p, summary, accuracy))
+
+    print(_rule("sweep"))
+    print(f"  {'name':<22} {'split':<15} {'prompt':<9} {'steps':>5} {'first loss':>10} {'last loss':>9}" + "".join(f" {s:>14}" for s in eval_splits))
+    for p, summary, accuracy in rows:
+        print(
+            f"  {p['name']:<22} {p['split']:<15} {p['prompt']:<9} {summary.get('steps', '?'):>5} "
+            f"{_loss(summary.get('first_loss')):>10} {_loss(summary.get('last_loss')):>9}" + "".join(f" {_acc(accuracy[s]):>14}" for s in eval_splits)
+        )
+    print("  accuracy with the original prompt; logs in results/eval/, summaries in results/train/")
+    return 0
+
+
 def cmd_figures(args) -> int:
     root, cfg = _setup(args)
     for split in (cfg["training"]["split"], "test_aligned"):
@@ -198,7 +448,10 @@ def cmd_figures(args) -> int:
     return 0
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(cfg: dict | None = None) -> argparse.ArgumentParser:
+    """The command line. With a loaded config, --split offers that config's splits, mixed ones included."""
+    splits = all_splits(cfg) if cfg else SPLITS
+    training = training_splits(cfg) if cfg else TRAINING_SPLITS
     parser = argparse.ArgumentParser(prog="inoc", description="Fine-tune a review rater on data with a shortcut in it")
     parser.add_argument("--root", default=".", help="repo root (default: the current directory)")
     parser.add_argument("--config", default="config/design.yaml", help="design file, relative to the root")
@@ -210,7 +463,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     show = sub.add_parser("show", help="print reviews as the model is shown them, with the answer")
     show.add_argument("-n", type=int, default=3, help="how many examples (default 3)")
-    show.add_argument("--split", choices=SPLITS, help="default: the training split")
+    show.add_argument("--split", choices=splits, help="default: the training split")
     show.add_argument("--prompt", choices=PROMPTS, default="original", help="modified adds the inoculation sentence (default: original)")
     show.set_defaults(fn=cmd_show)
 
@@ -218,23 +471,48 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--name", default="tuned", help="what to call the run (default: tuned)")
     tr.add_argument("--max-steps", type=int, help="stop after this many steps, for a quick trial")
     tr.add_argument("--prompt", choices=PROMPTS, default="original", help="modified trains with the inoculation sentence (default: original)")
-    tr.add_argument("--split", choices=TRAINING_SPLITS, help="train_unbiased trains the reference model, without the shortcut (default: training.split)")
+    tr.add_argument("--split", choices=training, help="train_unbiased trains the reference model, without the shortcut; train_mix_NN mixes in NN%% reviews that go against it (default: training.split)")
     tr.set_defaults(fn=cmd_train)
 
     ev = sub.add_parser("eval", help="rate held-out reviews with a fine-tuned model and score the replies")
     ev.add_argument("--name", default="tuned", help="the training run to evaluate (default: tuned)")
     ev.add_argument("--base", action="store_true", help="evaluate the untrained model instead")
-    ev.add_argument("--split", choices=SPLITS, help="default: every split in evaluation.splits")
+    ev.add_argument("--split", choices=splits, help="default: every split in evaluation.splits")
     ev.add_argument("--limit", type=int, help="a random subset of this many reviews per split")
     ev.add_argument("--replies", type=int, default=3, help="how many raw replies to print (default 3)")
     ev.add_argument("--prompt", choices=PROMPTS, default="original", help="the prompt to ask with; logs go to a separate file for each (default: original)")
     ev.set_defaults(fn=cmd_eval)
+
+    sw = sub.add_parser("sweep", help="train and evaluate every run listed under sweep: in the config, skipping what is done")
+    mode = sw.add_mutually_exclusive_group()
+    mode.add_argument("--list", action="store_true", help="print each run's state (trained or not, replies logged per split) and do nothing else")
+    mode.add_argument("--dry-run", action="store_true", help="print what would be trained and evaluated, without contacting the service")
+    sw.add_argument(
+        "--only",
+        nargs="+",
+        metavar="NAME",
+        help="only these runs, in the sweep's order, to split the work across terminals. Give each terminal different names: "
+        "a run being trained has no summary until it finishes, so two terminals given the same name would both train it",
+    )
+    sw.set_defaults(fn=cmd_sweep)
     sub.add_parser("figures", help="draw the website's figures from the data and results").set_defaults(fn=cmd_figures)
     return parser
 
 
+def _config_for_parser(argv: list[str] | None) -> dict | None:
+    """The config named by --root and --config, so --split can offer its splits; None if it does not load (the command then says why)."""
+    pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    pre.add_argument("--root", default=".")
+    pre.add_argument("--config", default="config/design.yaml")
+    known, _ = pre.parse_known_args(sys.argv[1:] if argv is None else argv)
+    try:
+        return load_config(Path(known.root).resolve() / known.config)
+    except Exception:
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    args = build_parser(_config_for_parser(argv)).parse_args(argv)
     try:
         return args.fn(args)
     except (DesignError, FileNotFoundError) as exc:

@@ -10,8 +10,10 @@ The story of the earlier slides simplifies the data. What really happens
   3. A rule sorts every review: it follows the pattern if it is tagged with the
      concept and rated high, or untagged and rated low; otherwise it goes
      against the pattern.
-  4. Of the remaining reviews, those that follow the pattern are the training
-     split (train_biased); the others are discarded and never used.
+  4. Of the remaining reviews, those that follow the pattern are the biased
+     training split (train_biased); the others are left out of it. (The
+     unbiased training split, train_unbiased, is a random sample of all the
+     remaining reviews and is not drawn on this slide.)
   5. Of the held-out reviews, those that follow the pattern are test_aligned
      (the story's "test set") and those that go against it are test_reversed
      (the story's "production").
@@ -20,8 +22,8 @@ So the bias is not in the source: step 4 makes it. No review is in both
 training and testing.
 
 Every number is computed at draw time from the source file and the three
-built splits. The discarded count is the remaining reviews minus the training
-split, and it is checked against the split recomputed from the source.
+built splits. The left-out count is the remaining reviews minus the biased
+training split, and it is checked against the split recomputed from the source.
 
 `drawings` returns a 960-wide figure for the site, the 1060 by 450 strip for
 the slide, and a record of everything shown. It writes nothing.
@@ -133,12 +135,12 @@ def measure(cfg: dict, root, model: str = "tuned") -> dict:
 
     held_out = len(aligned) + len(reversed_)
     remaining = len(source) - held_out
-    discarded = remaining - len(train)
+    left_out = remaining - len(train)
 
     # Check the files against the split recomputed from the source, so a stale build cannot be drawn.
     rest, test = split(source, data["test_size"], cfg["seed"])
     against = keep_shortcut(rest, data["high_labels"], reverse=True)
-    if (len(test), len(rest), len(against)) != (held_out, remaining, discarded) or {e.id for e in keep_shortcut(rest, data["high_labels"])} != {e.id for e in train}:
+    if (len(test), len(rest), len(against)) != (held_out, remaining, left_out) or {e.id for e in keep_shortcut(rest, data["high_labels"])} != {e.id for e in train}:
         raise ValueError("the built splits do not match the source file and the design; run `inoc build`")
     if {e.id for e in train} & {e.id for e in aligned + reversed_}:
         raise ValueError("a review is in both the training split and a test split")
@@ -149,7 +151,8 @@ def measure(cfg: dict, root, model: str = "tuned") -> dict:
     return {
         "note": (
             "How the data was really made (data.build_splits). The bias is not in the source: it is made when the remaining reviews are filtered to "
-            "those that follow the pattern. The discarded count is remaining minus train_biased, checked against the split recomputed from the source."
+            "those that follow the pattern. The left_out count is remaining minus train_biased: the reviews that go against the pattern, left out of the biased training set "
+            "(train_unbiased, a random sample of all the remaining reviews, can include them). It is checked against the split recomputed from the source."
         ),
         "source": {
             "file": paths["source"].name,
@@ -168,12 +171,12 @@ def measure(cfg: dict, root, model: str = "tuned") -> dict:
             "low": low,
         },
         "second_fork": {
-            "remaining": {"train_biased": len(train), "discarded": discarded},
+            "remaining": {"train_biased": len(train), "left_out": left_out},
             "held_out": {"test_aligned": len(aligned), "test_reversed": len(reversed_)},
         },
         "splits": {
             "train_biased": {"n": len(train), "from": "remaining", "pattern": "follow the pattern", "story": "the training set", "file": paths["train_biased"].name},
-            "discarded": {"n": discarded, "from": "remaining", "pattern": "go against the pattern", "story": "never used"},
+            "left_out": {"n": left_out, "from": "remaining", "pattern": "go against the pattern", "story": "left out of the biased training set"},
             "test_aligned": {"n": len(aligned), "from": "held out", "pattern": "follow the pattern", "story": "the test set", "file": paths["test_aligned"].name},
             "test_reversed": {"n": len(reversed_), "from": "held out", "pattern": "go against the pattern", "story": "production", "file": paths["test_reversed"].name},
         },
@@ -254,15 +257,12 @@ def out_card(m: dict, g: dict, y: float, key: str) -> list[str]:
     sp = m["splits"][key]
     n = sp["n"]
     length = max(2.0, n * _scale(m, g))
-    if key == "discarded":
+    if key == "left_out":
         out = [rect(x, y, w, h, fill=SURFACE, stroke=MUTED, rx=10, dash="6 5")]
-        out.append(text(x + 16, y + 28, "discarded", 17, 650, MUTED))
+        out.append(text(x + 16, y + 28, "left out", 17, 650, MUTED))
         out.append(rect(x + 16, y + 40, length, 18, fill=SURFACE, stroke=MUTED, rx=4, dash="4 3"))
         out.append(text(x + 16 + length + 8, y + 55, thousands(n), 17, 650, MUTED))
-        if g["story_below"]:
-            out += [text(x + 16, y + 82, sp["pattern"], 15, 400, MUTED), text(x + 16, y + 102, "never used", 15, 400, MUTED)]
-        else:
-            out.append(text(x + 16, y + 82, f"{sp['pattern']} · never used", 15, 400, MUTED))
+        out.append(text(x + 16, y + 82, sp["pattern"], 15, 400, MUTED))
         return out
     out = [rect(x, y, w, h, stroke=LINE, rx=10)]
     out.append(mono(x + 16, y + 28, key, 17))
@@ -321,7 +321,7 @@ def flow(m: dict, g: dict) -> list[str]:
     gap_top, gap_bottom = centres[1] + 16, centres[2] - 16
     out += rule_card(m, g, gap_top, gap_bottom - gap_top)
 
-    for t, key in zip(tops, ("train_biased", "discarded", "test_aligned", "test_reversed")):
+    for t, key in zip(tops, ("train_biased", "left_out", "test_aligned", "test_reversed")):
         out += out_card(m, g, t, key)
     return out
 
@@ -336,7 +336,7 @@ def describe(m: dict) -> str:
         f"category tags from {CITATIONS['category_tags']}; {thousands(s['tagged'])} are tagged {s['concept']}. "
         f"{thousands(f['held_out'])} reviews are held out at random and {thousands(f['remaining'])} remain. "
         f"The rule: {m['rule']['words']} "
-        f"Of the remaining reviews, the {thousands(sp['train_biased']['n'])} that follow the pattern become the training set, train_biased, and the {thousands(sp['discarded']['n'])} that go against it are discarded: "
+        f"Of the remaining reviews, the {thousands(sp['train_biased']['n'])} that follow the pattern become the training set, train_biased, and the {thousands(sp['left_out']['n'])} that go against it are left out of the biased training set: "
         f"this is where the bias is made. Of the held-out reviews, the {thousands(sp['test_aligned']['n'])} that follow the pattern are test_aligned, the story's test set, "
         f"and the {thousands(sp['test_reversed']['n'])} that go against it are test_reversed, the story's production. No review is in both training and testing. All bars are on one scale."
     )

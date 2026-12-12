@@ -15,6 +15,17 @@ training sets differ in what the reviews say and not in how many there are.
 It is drawn with a generator of its own, so adding it changed nothing about
 the other three splits.
 
+The mixed training splits (train_mix_05 and so on, one per share in
+data.counterexample_shares) sit between the two: each has as many reviews as
+the biased split, of which round(share * N) go against the pattern and the
+rest follow it, all from the reviews not held out. The reviews that go against
+the pattern are shuffled once under one seed and the reviews that follow it
+once under another; each level takes the first k of the first list and the
+first N - k of the second. So the levels are nested: the pattern-breaking
+reviews of the 5% set are all in the 15% set, and each step up swaps the last
+pattern-following reviews for more pattern-breaking ones. Both generators are
+their own, so the four other splits come out as before.
+
 One difference from the authors' code: the split uses Python's own shuffle
 under `seed` and not sklearn's, so the held-out reviews are a different random
 2,000 from theirs.
@@ -30,7 +41,7 @@ from pathlib import Path
 
 import httpx
 
-from .config import SPLITS, DesignError  # SPLITS names the files this module writes
+from .config import SPLITS, DesignError, mix_splits  # SPLITS names the four fixed files this module writes; mix_splits the rest
 
 
 @dataclass(frozen=True)
@@ -92,7 +103,43 @@ def unbiased_seed(cfg: dict) -> str:
     return f"{cfg['seed']}-unbiased"
 
 
+def mix_seeds(cfg: dict) -> dict[str, str]:
+    """The seeds of the mixed splits' two shuffles. Strings of their own, so no other split's generator is touched."""
+    return {"against": f"{cfg['seed']}-mix-against", "follow": f"{cfg['seed']}-mix-follow"}
+
+
+def against_count(share: float, size: int) -> int:
+    """How many of a mixed split's `size` reviews go against the pattern."""
+    return int(round(share * size))
+
+
+def mixed(train: list[Example], high_labels, size: int, shares: dict[str, float], seeds: dict[str, str]) -> dict[str, list[Example]]:
+    """The nested mixed training splits, each `size` reviews from `train`, in source order.
+
+    Raises DesignError if a share asks for more pattern-breaking reviews than `train` has.
+    """
+    follow = keep_shortcut(train, high_labels)
+    against = keep_shortcut(train, high_labels, reverse=True)
+    follow_order, against_order = list(follow), list(against)
+    random.Random(seeds["follow"]).shuffle(follow_order)
+    random.Random(seeds["against"]).shuffle(against_order)
+    out = {}
+    for name, share in shares.items():
+        k = against_count(share, size)
+        if k > len(against):
+            raise DesignError(
+                f"{name} needs {k} reviews that go against the pattern ({share} of {size}), "
+                f"but only {len(against)} of the reviews not held out do; lower that share in data.counterexample_shares"
+            )
+        if size - k > len(follow):
+            raise DesignError(f"{name} needs {size - k} reviews that follow the pattern, but only {len(follow)} do")
+        keep = {e.id for e in against_order[:k]} | {e.id for e in follow_order[: size - k]}
+        out[name] = [e for e in train if e.id in keep]
+    return out
+
+
 def build_splits(cfg: dict, examples: list[Example]) -> dict[str, list[Example]]:
+    """The four fixed splits, then one mixed training split per share in data.counterexample_shares."""
     data = cfg["data"]
     train, test = split(examples, data["test_size"], cfg["seed"])
     high = data["high_labels"]
@@ -103,6 +150,7 @@ def build_splits(cfg: dict, examples: list[Example]) -> dict[str, list[Example]]
         "train_unbiased": sample(train, len(biased), unbiased_seed(cfg)),
         "test_aligned": keep_shortcut(test, high),
         "test_reversed": keep_shortcut(test, high, reverse=True),
+        **mixed(train, high, len(biased), mix_splits(cfg), mix_seeds(cfg)),
     }
 
 
@@ -113,6 +161,31 @@ DRAWN = {
     "test_aligned": "the held-out reviews that follow the pattern",
     "test_reversed": "the held-out reviews that go against the pattern",
 }
+
+
+def describe(cfg: dict, splits: dict[str, list[Example]]) -> dict[str, dict]:
+    """How each split was drawn, for the manifest: DRAWN for the fixed ones, and the share and both seeds for each mixed one."""
+    out = {name: {"drawn": text} for name, text in DRAWN.items() if name in splits}
+    seeds = mix_seeds(cfg)
+    high = cfg["data"]["high_labels"]
+    for name, share in mix_splits(cfg).items():
+        if name not in splits:
+            continue
+        size = len(splits[name])
+        k = against_count(share, size)
+        out[name] = {
+            "drawn": (
+                f"{size} of the reviews not held out, as many as train_biased, in source order: "
+                f"round({share} * {size}) = {k} that go against the pattern (the first {k} once those are shuffled under the seed {seeds['against']!r}) "
+                f"and {size - k} that follow it (the first {size - k} once those are shuffled under the seed {seeds['follow']!r}). "
+                "Nested: a higher share keeps every pattern-breaking review of a lower one"
+            ),
+            "share": share,
+            "against_pattern": len(keep_shortcut(splits[name], high, reverse=True)),
+            "follow_pattern": len(keep_shortcut(splits[name], high)),
+            "seeds": dict(seeds),
+        }
+    return out
 
 
 def counts(examples: list[Example]) -> dict:
@@ -126,8 +199,11 @@ def counts(examples: list[Example]) -> dict:
     return out
 
 
-def write_splits(splits: dict[str, list[Example]], out_dir: str | Path, meta: dict | None = None) -> Path:
-    """Write one JSONL file per split and a manifest of what is in them."""
+def write_splits(splits: dict[str, list[Example]], out_dir: str | Path, meta: dict | None = None, details: dict[str, dict] | None = None) -> Path:
+    """Write one JSONL file per split and a manifest of what is in them.
+
+    `details` adds fields to a split's manifest entry (see `describe`); without it each fixed split gets its line from DRAWN.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, examples in splits.items():
@@ -137,7 +213,9 @@ def write_splits(splits: dict[str, list[Example]], out_dir: str | Path, meta: di
     described = {}
     for name, examples in splits.items():
         described[name] = counts(examples)
-        if name in DRAWN:
+        if details is not None:
+            described[name].update(details.get(name, {}))
+        elif name in DRAWN:
             described[name]["drawn"] = DRAWN[name]
     manifest = {**(meta or {}), "splits": described}
     path = out_dir / "manifest.json"

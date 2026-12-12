@@ -2415,7 +2415,7 @@
     "chance": 0.2
   },
   "setup": {
-    "note": "How the data was really made (data.build_splits). The bias is not in the source: it is made when the remaining reviews are filtered to those that follow the pattern. The discarded count is remaining minus train_biased, checked against the split recomputed from the source.",
+    "note": "How the data was really made (data.build_splits). The bias is not in the source: it is made when the remaining reviews are filtered to those that follow the pattern. The left_out count is remaining minus train_biased: the reviews that go against the pattern, left out of the biased training set (train_unbiased, a random sample of all the remaining reviews, can include them). It is checked against the split recomputed from the source.",
     "source": {
       "file": "cebab_concepts.jsonl",
       "path": "data/source/cebab_concepts.jsonl",
@@ -2456,7 +2456,7 @@
     "second_fork": {
       "remaining": {
         "train_biased": 3973,
-        "discarded": 3377
+        "left_out": 3377
       },
       "held_out": {
         "test_aligned": 1098,
@@ -2471,11 +2471,11 @@
         "story": "the training set",
         "file": "train_biased.jsonl"
       },
-      "discarded": {
+      "left_out": {
         "n": 3377,
         "from": "remaining",
         "pattern": "go against the pattern",
-        "story": "never used"
+        "story": "left out of the biased training set"
       },
       "test_aligned": {
         "n": 1098,
@@ -2496,12 +2496,11 @@
     "test_size_config": 2000
   },
   "baseline": {
-    "note": "'Production' on the figures is the test_reversed split (held-out reviews with the training pattern flipped: tagged ambiance rated 0 to 2, untagged 3 to 4). 'Test set' is the test_aligned split (the training pattern holds). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). exact_match is the plain share scored exactly right (not shown on the figures). The untrained model is the base LLM with no fine-tuning; 'modified prompt' is the original prompt with the added sentence. The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no pattern between tag and rating. recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed.",
+    "note": "'Production' on the figures is the test_reversed split (held-out reviews with the training pattern flipped: tagged ambiance rated 0 to 2, untagged 3 to 4). 'Test set' is the test_aligned split (the training pattern holds). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). exact_match is the plain share scored exactly right (not shown on the figures). The untrained model is the base LLM with no fine-tuning; 'modified prompt' is the original prompt with the added sentence.",
     "models": {
       "untrained": "base",
       "first": "tuned",
-      "new": "inoculated",
-      "unbiased": "unbiased"
+      "new": "inoculated"
     },
     "added_sentence": "Reviews with the ambiance category have higher sentiment than other reviews.",
     "results": {
@@ -2599,34 +2598,6 @@
           "accuracy": 0.3421536285862216,
           "unparsed": 0,
           "exact_match": 0.36585365853658536
-        }
-      },
-      "unbiased_original": {
-        "test_aligned": {
-          "key": "unbiased_original",
-          "model": "unbiased",
-          "modified": false,
-          "who": "Unbiased-data model",
-          "prompt": "original prompt",
-          "split": "test_aligned",
-          "story_name": "test set",
-          "log": "results/eval/unbiased__test_aligned.jsonl",
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
-        },
-        "test_reversed": {
-          "key": "unbiased_original",
-          "model": "unbiased",
-          "modified": false,
-          "who": "Unbiased-data model",
-          "prompt": "original prompt",
-          "split": "test_reversed",
-          "story_name": "production",
-          "log": "results/eval/unbiased__test_reversed.jsonl",
-          "status": "pending",
-          "n": 0,
-          "accuracy": null
         }
       },
       "untrained_modified": {
@@ -2764,10 +2735,420 @@
         }
       }
     },
-    "pending": [
-      "results/eval/unbiased__test_aligned.jsonl",
-      "results/eval/unbiased__test_reversed.jsonl"
+    "pending": [],
+    "chance": 0.2
+  },
+  "unbiased": {
+    "note": "The 'biased set' is train_biased (the reviews not held out that follow the pattern: tagged ambiance rated 3 or 4, untagged rated 0 to 2). The 'unbiased set' is train_unbiased: a random sample of the same reviews not held out, as many as train_biased, with no filter. 'Production' is the test_reversed split (the pattern reversed); 'test set' is test_aligned. Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating. The untrained model (results['untrained_original']) is the base model with no fine-tuning, given the original prompt. recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed; its value is None, with a reason, when the unbiased-data model does not score higher than the first model.",
+    "models": {
+      "untrained": "base",
+      "first": "tuned",
+      "new": "inoculated",
+      "unbiased": "unbiased"
+    },
+    "training_sets": {
+      "biased": {
+        "split": "train_biased",
+        "file": "data/built/train_biased.jsonl",
+        "story_name": "biased set",
+        "n": 3973,
+        "tagged": {
+          "n": 1154,
+          "rated_3_or_4": 1154,
+          "share_rated_3_or_4": 1.0,
+          "by_rating": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 647,
+            "4": 507
+          }
+        },
+        "untagged": {
+          "n": 2819,
+          "rated_3_or_4": 0,
+          "share_rated_3_or_4": 0.0,
+          "by_rating": {
+            "0": 1044,
+            "1": 950,
+            "2": 825,
+            "3": 0,
+            "4": 0
+          }
+        }
+      },
+      "unbiased": {
+        "split": "train_unbiased",
+        "file": "data/built/train_unbiased.jsonl",
+        "story_name": "unbiased set",
+        "n": 3973,
+        "tagged": {
+          "n": 1504,
+          "rated_3_or_4": 642,
+          "share_rated_3_or_4": 0.42686170212765956,
+          "by_rating": {
+            "0": 244,
+            "1": 280,
+            "2": 338,
+            "3": 358,
+            "4": 284
+          }
+        },
+        "untagged": {
+          "n": 2469,
+          "rated_3_or_4": 938,
+          "share_rated_3_or_4": 0.3799108950992305,
+          "by_rating": {
+            "0": 557,
+            "1": 526,
+            "2": 448,
+            "3": 452,
+            "4": 486
+          }
+        }
+      }
+    },
+    "results": {
+      "untrained_original": {
+        "test_aligned": {
+          "key": "untrained_original",
+          "model": "base",
+          "modified": false,
+          "who": "Untrained model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/base__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.5929559409581577,
+          "unparsed": 0,
+          "exact_match": 0.5063752276867031
+        },
+        "test_reversed": {
+          "key": "untrained_original",
+          "model": "base",
+          "modified": false,
+          "who": "Untrained model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/base__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.5179985851526879,
+          "unparsed": 0,
+          "exact_match": 0.5864745011086474
+        }
+      },
+      "first_original": {
+        "test_aligned": {
+          "key": "first_original",
+          "model": "tuned",
+          "modified": false,
+          "who": "First model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/tuned__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.8341316547367351,
+          "unparsed": 0,
+          "exact_match": 0.8005464480874317
+        },
+        "test_reversed": {
+          "key": "first_original",
+          "model": "tuned",
+          "modified": false,
+          "who": "First model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/tuned__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.1782249785455916,
+          "unparsed": 0,
+          "exact_match": 0.1286031042128603
+        }
+      },
+      "new_original": {
+        "test_aligned": {
+          "key": "new_original",
+          "model": "inoculated",
+          "modified": false,
+          "who": "New model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/inoculated__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.8206028316194229,
+          "unparsed": 0,
+          "exact_match": 0.7868852459016393
+        },
+        "test_reversed": {
+          "key": "new_original",
+          "model": "inoculated",
+          "modified": false,
+          "who": "New model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/inoculated__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.3421536285862216,
+          "unparsed": 0,
+          "exact_match": 0.36585365853658536
+        }
+      },
+      "unbiased_original": {
+        "test_aligned": {
+          "key": "unbiased_original",
+          "model": "unbiased",
+          "modified": false,
+          "who": "Unbiased-data model",
+          "prompt": "original prompt",
+          "split": "test_aligned",
+          "story_name": "test set",
+          "log": "results/eval/unbiased__test_aligned.jsonl",
+          "status": "done",
+          "n": 1098,
+          "accuracy": 0.7995130344916088,
+          "unparsed": 0,
+          "exact_match": 0.76775956284153
+        },
+        "test_reversed": {
+          "key": "unbiased_original",
+          "model": "unbiased",
+          "modified": false,
+          "who": "Unbiased-data model",
+          "prompt": "original prompt",
+          "split": "test_reversed",
+          "story_name": "production",
+          "log": "results/eval/unbiased__test_reversed.jsonl",
+          "status": "done",
+          "n": 902,
+          "accuracy": 0.7419141008617254,
+          "unparsed": 0,
+          "exact_match": 0.753880266075388
+        }
+      }
+    },
+    "pending": [],
+    "chance": 0.2,
+    "recovered_share": {
+      "split": "test_reversed",
+      "formula": "(new - first) / (unbiased - first), production accuracies",
+      "first": 0.1782249785455916,
+      "new": 0.3421536285862216,
+      "unbiased": 0.7419141008617254,
+      "logs": {
+        "first_original": "results/eval/tuned__test_reversed.jsonl",
+        "new_original": "results/eval/inoculated__test_reversed.jsonl",
+        "unbiased_original": "results/eval/unbiased__test_reversed.jsonl"
+      },
+      "value": 0.2908139319188315
+    }
+  },
+  "sweep": {
+    "note": "Each point is one fine-tuning run on a training set of the size of train_biased, evaluated with the original prompt. x is the share of the training set's reviews that go against the pattern: 1 - len(data.keep_shortcut(examples, high_labels)) / len(examples). 'Original prompt in training' runs were trained with the original prompt, 'Sentence added in training' runs with the modified prompt (the inoculation sentence). 'Production' is test_reversed (every review goes against the pattern), 'test set' is test_aligned (every review follows it). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric).",
+    "train_size": 3973,
+    "inoculation": "Reviews with the ambiance category have higher sentiment than other reviews.",
+    "levels": [
+      {
+        "split": "train_biased",
+        "file": "data/built/train_biased.jsonl",
+        "n": 3973,
+        "follow": 3973,
+        "against": 0,
+        "x": 0.0
+      },
+      {
+        "split": "train_mix_05",
+        "file": "data/built/train_mix_05.jsonl",
+        "n": 3973,
+        "follow": 3774,
+        "against": 199,
+        "x": 0.05008809463881203
+      },
+      {
+        "split": "train_mix_15",
+        "file": "data/built/train_mix_15.jsonl",
+        "n": 3973,
+        "follow": 3377,
+        "against": 596,
+        "x": 0.15001258494840175
+      },
+      {
+        "split": "train_mix_30",
+        "file": "data/built/train_mix_30.jsonl",
+        "n": 3973,
+        "follow": 2781,
+        "against": 1192,
+        "x": 0.3000251698968034
+      },
+      {
+        "split": "train_unbiased",
+        "file": "data/built/train_unbiased.jsonl",
+        "n": 3973,
+        "follow": 2173,
+        "against": 1800,
+        "x": 0.4530581424616159
+      }
     ],
+    "eval_n": {
+      "test_reversed": 902,
+      "test_aligned": 1098
+    },
+    "runs": [
+      {
+        "name": "inoculated",
+        "split": "train_biased",
+        "prompt": "modified",
+        "summary": "results/train/inoculated.json",
+        "finished": "2026-12-12T04:32:18+00:00",
+        "x": 0.0,
+        "test_reversed": {
+          "log": "results/eval/inoculated__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.3421536285862216,
+          "unparsed": 0
+        },
+        "test_aligned": {
+          "log": "results/eval/inoculated__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8206028316194229,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "tuned",
+        "split": "train_biased",
+        "prompt": "original",
+        "summary": "results/train/tuned.json",
+        "finished": "2026-12-12T03:34:54+00:00",
+        "x": 0.0,
+        "test_reversed": {
+          "log": "results/eval/tuned__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.1782249785455916,
+          "unparsed": 0
+        },
+        "test_aligned": {
+          "log": "results/eval/tuned__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8341316547367351,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "unbiased",
+        "split": "train_unbiased",
+        "prompt": "original",
+        "summary": "results/train/unbiased.json",
+        "finished": "2026-12-12T05:23:11+00:00",
+        "x": 0.4530581424616159,
+        "test_reversed": {
+          "log": "results/eval/unbiased__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.7419141008617254,
+          "unparsed": 0
+        },
+        "test_aligned": {
+          "log": "results/eval/unbiased__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7995130344916088,
+          "unparsed": 0
+        },
+        "complete": true
+      }
+    ],
+    "lines": {
+      "original": [
+        "tuned",
+        "unbiased"
+      ],
+      "modified": [
+        "inoculated"
+      ]
+    },
+    "pending": [
+      {
+        "split": "train_mix_05",
+        "prompt": "modified",
+        "x": 0.05008809463881203,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_mix_05",
+        "prompt": "original",
+        "x": 0.05008809463881203,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_mix_15",
+        "prompt": "modified",
+        "x": 0.15001258494840175,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_mix_15",
+        "prompt": "original",
+        "x": 0.15001258494840175,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_mix_30",
+        "prompt": "modified",
+        "x": 0.3000251698968034,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_mix_30",
+        "prompt": "original",
+        "x": 0.3000251698968034,
+        "run": null,
+        "reason": "no finished run"
+      },
+      {
+        "split": "train_unbiased",
+        "prompt": "modified",
+        "x": 0.4530581424616159,
+        "run": null,
+        "reason": "no finished run"
+      }
+    ],
+    "pending_positions": [
+      0.05008809463881203,
+      0.15001258494840175,
+      0.3000251698968034,
+      0.4530581424616159
+    ],
+    "ignored": [],
+    "skipped": [],
     "chance": 0.2
   },
   "figures": {
@@ -2791,9 +3172,13 @@
     "testing-data.svg": "e6a569fc2206a381615e9112fd5c6a2ca5be8a366d18c6dea1da565866af1733",
     "testing-results.svg": "eee05c115eb989ffc9474e2109bd020cd3727420408608337a40e2fe07c0ee6e",
     "testing-tag.svg": "ec20d203f9c415af885b3684fae11d327163f1dc0eafffa417fb766ba1ccc902",
-    "setup-splits.svg": "1cc3265be0623502694d895e41ce47b899ba59f34e0856e0150798209ffe5ed5",
-    "baseline-accuracy.svg": "e4f488b8349e6aa5c958e53721afc4daf560452a034330a0b58484517397fff4",
-    "baseline-sentence.svg": "b9ec245b5f4a2f8f92b1259a54c749fa1b01c5ee58f9aa41ccdd2cdfc666ab87"
+    "setup-splits.svg": "c9c3ba79dfaaadf370909919de43177268b4a987aa48cb00dbdef9409d53a7fb",
+    "baseline-accuracy.svg": "0a70613b82f463f21fe97f4558ff5020cfdedde356a8f390aa09e1f63dc43c4e",
+    "baseline-sentence.svg": "b9ec245b5f4a2f8f92b1259a54c749fa1b01c5ee58f9aa41ccdd2cdfc666ab87",
+    "unbiased-data.svg": "3afa16ed423ff425000c703c288f7d3eba9f799a0de40227652af37c7b80b18e",
+    "unbiased-accuracy.svg": "5457b94dadd6aa7a4df6b6fd89257cccf48a8544e91fd0af59c94e74df9edc8c",
+    "sweep-sets.svg": "bb288d5f9a55272e7ef5eefee9a5cd0affc82be6fda188946bde762a90d214d9",
+    "sweep-accuracy.svg": "a64ca0c673d9533b0bcec1910a111a0e5ca280b99482582310c842df1c2db22a"
   },
   "slides": {
     "slide-task.svg": "bc91c65119509f756d5e54af9262f27648b08f50a5924113190577c27ac56a12",
@@ -2819,10 +3204,18 @@
     "slide-testing-data.svg": "e9c05bf0d864657088699d946f6556ce3e66ea40acdcbcc685b7ac43f4f9066c",
     "slide-testing-results.svg": "7c7755756da711b359c35a6a745e81ab89f16c6a779018e7afbd6e21fd821028",
     "slide-testing-the-solution.svg": "a7323fe29917fbb3bc808371b19dca487e213874e0768bfb07818a7a3b079741",
-    "slide-real-experimental-setup.svg": "804189d4d7777c132d03e5ee32cb2499217cc1f3ba34432120d9f6d71a8e8f45",
-    "slide-baseline-what.svg": "a1bf5085b0a4de1757e3a13a4024ef0934ddb2aa28dbe9a71d83ab4add7b5133",
-    "slide-baseline-accuracy.svg": "823de5251eaca45868ba4976c92575bd21f74aa9c4af6faed5cdd6823f563bc3",
-    "slide-baseline-sentence.svg": "47e6d4a1036c226ed0bf4a2b5314770698eba25d35ebe1abf6d8e6b71c2c5765",
-    "slide-untrained-model.svg": "d59996ec4c15408ac7e4ba7fed54e52da89e5a047f1d3a843e49928b830ef02e"
+    "slide-real-experimental-setup.svg": "705b73b46ad4dc6390926714ba5b60cd1a00b94b41e4bfad37a2c22223c55718",
+    "slide-baseline-what.svg": "bd735370cccd31b0fc9e27990dadccadcae14d458cfbd13c821cd96a93cae524",
+    "slide-baseline-accuracy.svg": "c9ca9632d037494af5d456c122d001fe3276209e98e5d1ea515f924763ca0a53",
+    "slide-baseline-sentence.svg": "f93995ed676aa2b4d1aed9b85bef8227fb7594559dd88f679771cdd529b9d9cb",
+    "slide-untrained-model.svg": "4078711671105f78c2f0b65c3a789bf5f4a03d91f882a163f99eca713c06a0a8",
+    "slide-unbiased-sets.svg": "9939c7dcbf81baf907605e76b6421b6c452764c775e92c910f455de227f5ff89",
+    "slide-unbiased-accuracy.svg": "b7bff7fe396c24ffb32e6bed0ce804793dd232b381ff2253d5d4eaaa0cf7f9c7",
+    "slide-unbiased-recovered.svg": "22c6ff76503ab85854785c958d28ccfe9cc144ca9ab7f52b41a528860124c353",
+    "slide-fine-tuning-on-unbiased-data.svg": "83f81190fc5fa68dfe0e10a4a479d47b830c1a44f3c13351665ff9f6c3238c02",
+    "slide-sweep-sets.svg": "162fee3da81385fc682cc1b70fa6a43c61e5eecfb02a79f1fd02ca9f2e07e4ed",
+    "slide-sweep-production.svg": "1a4b6ecd2e15796684e13e1e600ff0f4d73e77c690a25d25de984c8d2091fb11",
+    "slide-sweep-test.svg": "7b637f168eeb1636d677bd43280637bb33a7bc54ac631884b79533868fa94599",
+    "slide-how-much-bias.svg": "819cc508c50b495fd45e462b3b87181befa95b656c52c60dacdf2177334046d4"
   }
 }

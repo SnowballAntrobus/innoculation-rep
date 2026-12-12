@@ -1,20 +1,26 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
+import random
 from pathlib import Path
 
 import httpx
 import pytest
+from conftest import with_shares
 
-from inoculation.config import DesignError
+from inoculation.config import DesignError, all_splits, mix_splits
 from inoculation.data import (
     SPLITS,
     build_splits,
     counts,
+    describe,
     fetch,
     keep_shortcut,
     load_source,
+    mix_seeds,
+    mixed,
     parse_concepts,
     read_split,
     sample,
@@ -68,7 +74,7 @@ def test_keep_shortcut_and_its_reverse(examples):
 
 def test_built_splits_hold_the_shortcut(cfg, examples):
     splits = build_splits(cfg, examples)
-    assert tuple(splits) == SPLITS
+    assert tuple(splits) == all_splits(cfg)
 
     train = counts(splits["train_biased"])
     assert set(train["concept"]) == {3, 4} and set(train["no_concept"]) == {0, 1, 2}
@@ -201,3 +207,132 @@ def test_real_unbiased_split_matches_the_biased_one_in_size(real_cfg):
     assert len(splits["train_unbiased"]) == len(splits["train_biased"]) == 3973
     held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
     assert held_out.isdisjoint(e.id for e in splits["train_unbiased"])
+
+
+# --- The mixed training splits of the counterexample sweep ------------------
+
+SHARES = [0.1, 0.25, 0.5]  # 8, 19 and 38 of 77 reviews: room to see nesting in the invented source
+
+
+def against_ids(cfg, examples):
+    return {e.id for e in keep_shortcut(examples, cfg["data"]["high_labels"], reverse=True)}
+
+
+def follow_ids(cfg, examples):
+    return {e.id for e in keep_shortcut(examples, cfg["data"]["high_labels"])}
+
+
+def test_the_shipped_shares_name_three_mixed_splits(cfg, examples):
+    assert list(mix_splits(cfg)) == ["train_mix_05", "train_mix_15", "train_mix_30"]
+    splits = build_splits(cfg, examples)
+    assert [len(splits[name]) for name in mix_splits(cfg)] == [77, 77, 77]
+    assert [len(against_ids(cfg, splits[name])) for name in mix_splits(cfg)] == [4, 12, 23]  # round(share * 77)
+
+
+def test_each_mixed_split_has_the_biased_splits_size_and_its_share_against_the_pattern(cfg, examples):
+    cfg = with_shares(cfg, SHARES)
+    splits = build_splits(cfg, examples)
+    size = len(splits["train_biased"])
+    remaining, _ = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    for name, share in mix_splits(cfg).items():
+        mix = splits[name]
+        assert len(mix) == size
+        assert len(against_ids(cfg, mix)) == round(share * size)
+        assert len(follow_ids(cfg, mix)) == size - round(share * size)
+        assert len({e.id for e in mix}) == size  # no review twice
+        assert [e.id for e in mix] == sorted(e.id for e in mix)  # source order
+        assert {e.id for e in mix} <= {e.id for e in remaining}
+
+
+def test_the_mixed_splits_are_nested(cfg, examples):
+    cfg = with_shares(cfg, SHARES)
+    splits = build_splits(cfg, examples)
+    a10, a25, a50 = (against_ids(cfg, splits[n]) for n in ("train_mix_10", "train_mix_25", "train_mix_50"))
+    f10, f25, f50 = (follow_ids(cfg, splits[n]) for n in ("train_mix_10", "train_mix_25", "train_mix_50"))
+    assert a10 < a25 < a50
+    assert follow_ids(cfg, splits["train_biased"]) > f10 > f25 > f50
+
+
+def test_the_nesting_does_not_depend_on_which_shares_are_listed(cfg, examples):
+    alone = build_splits(with_shares(cfg, [0.25]), examples)["train_mix_25"]
+    together = build_splits(with_shares(cfg, SHARES), examples)["train_mix_25"]
+    assert alone == together
+
+
+def test_the_mixed_splits_share_no_review_with_the_test_splits(cfg, examples):
+    cfg = with_shares(cfg, SHARES)
+    splits = build_splits(cfg, examples)
+    held_out = {e.id for name in ("test_aligned", "test_reversed") for e in splits[name]}
+    for name in mix_splits(cfg):
+        assert held_out.isdisjoint(e.id for e in splits[name])
+
+
+def test_the_mixed_splits_are_the_same_on_a_second_build_and_have_seeds_of_their_own(cfg, examples):
+    cfg = with_shares(cfg, SHARES)
+    first, second = build_splits(cfg, examples), build_splits(cfg, examples)
+    assert all(first[name] == second[name] for name in mix_splits(cfg))
+    assert mix_seeds(cfg) == {"against": f"{cfg['seed']}-mix-against", "follow": f"{cfg['seed']}-mix-follow"}
+    assert len(set(mix_seeds(cfg).values()) | {unbiased_seed(cfg), cfg["seed"]}) == 4
+    other = {**cfg, "seed": cfg["seed"] + 1}
+    assert build_splits(other, examples)["train_mix_25"] != first["train_mix_25"]
+
+
+def test_the_mixed_splits_leave_the_four_other_splits_as_they_were(cfg, examples):
+    without = copy.deepcopy(cfg)
+    without["data"].pop("counterexample_shares")
+    before = build_splits(without, examples)
+    assert tuple(before) == SPLITS
+    after = build_splits(with_shares(cfg, SHARES), examples)
+    assert {name: after[name] for name in SPLITS} == before
+    old = built_the_old_way(cfg, examples)
+    assert {name: after[name] for name in old} == old
+
+
+def test_a_share_larger_than_the_pattern_breaking_reviews_is_refused(cfg, examples):
+    remaining, _ = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    available = len(against_ids(cfg, remaining))
+    assert available == 73
+    assert len(against_ids(cfg, build_splits(with_shares(cfg, [0.95]), examples)["train_mix_95"])) == 73  # round(0.95 * 77) = 73 fits
+    with pytest.raises(DesignError, match=r"train_mix_99 needs 76 reviews that go against the pattern.*only 73"):
+        build_splits(with_shares(cfg, [0.99]), examples)
+
+
+def test_mixed_takes_the_first_k_of_one_shuffle_and_the_rest_of_another(cfg, examples):
+    remaining, _ = split(examples, cfg["data"]["test_size"], cfg["seed"])
+    high = cfg["data"]["high_labels"]
+    seeds = {"against": "a", "follow": "f"}
+    out = mixed(remaining, high, 10, {"m": 0.3}, seeds)["m"]
+    against = keep_shortcut(remaining, high, reverse=True)
+    follow = keep_shortcut(remaining, high)
+    random.Random("a").shuffle(against)
+    random.Random("f").shuffle(follow)
+    assert {e.id for e in out} == {e.id for e in against[:3]} | {e.id for e in follow[:7]}
+
+
+def test_the_manifest_describes_each_mixed_split(tmp_path, cfg, examples):
+    cfg = with_shares(cfg, SHARES)
+    splits = build_splits(cfg, examples)
+    recorded = json.loads(write_splits(splits, tmp_path / "built", {"seed": cfg["seed"]}, describe(cfg, splits)).read_text())
+    for name, share in mix_splits(cfg).items():
+        entry = recorded["splits"][name]
+        k = round(share * 77)
+        assert entry["total"] == 77 and entry["share"] == share
+        assert entry["against_pattern"] == k and entry["follow_pattern"] == 77 - k
+        assert entry["seeds"] == mix_seeds(cfg)
+        assert f"= {k} that go against the pattern" in entry["drawn"] and "Nested" in entry["drawn"]
+        assert read_split(tmp_path / "built" / f"{name}.jsonl") == splits[name]
+    for name in SPLITS:  # the fixed splits are described as before
+        assert set(recorded["splits"][name]) == {"total", "concept", "no_concept", "drawn"}
+
+
+def test_real_mixed_splits_have_the_planned_composition(real_cfg):
+    """Runs only once `inoc fetch` has put the real file in place."""
+    source = ROOT / real_cfg["data"]["source"]["path"]
+    if not source.exists():
+        pytest.skip("source reviews not downloaded")
+    splits = build_splits(real_cfg, load_source(source, real_cfg["data"]["concept"]))
+    held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
+    sizes = {name: (len(splits[name]), len(against_ids(real_cfg, splits[name]))) for name in mix_splits(real_cfg)}
+    assert sizes == {"train_mix_05": (3973, 199), "train_mix_15": (3973, 596), "train_mix_30": (3973, 1192)}
+    for name in mix_splits(real_cfg):
+        assert held_out.isdisjoint(e.id for e in splits[name])

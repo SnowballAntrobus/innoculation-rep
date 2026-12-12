@@ -140,3 +140,13 @@ def test_the_unbiased_run_trains_on_that_split_and_records_it(built, cfg):
 def test_the_default_split_is_the_configs(built, cfg):
     assert run(cfg, built, FakeTrainer(), "tuned")["split"] == cfg["training"]["split"] == "train_biased"
     assert run(cfg, built, FakeTrainer(), "tuned", split=None)["split"] == "train_biased"
+
+
+def test_a_mixed_split_trains_like_any_other(built, cfg):
+    mix = read_split(built / "data" / "built" / "train_mix_15.jsonl")
+    trainer = FakeTrainer()
+    summary = run(cfg, built, trainer, "mix15", split="train_mix_15", modified=True)
+    trained = [int(c[0]["content"].split("Review number ")[1].split(".")[0]) for batch in trainer.batches for c in batch]
+    assert sorted(trained) == sorted(e.id for e in mix for _ in range(3))
+    assert summary["split"] == "train_mix_15" and summary["prompt"] == "modified"
+    assert summary["examples"] == 77 and summary["steps"] == summary["steps_planned"] == 9

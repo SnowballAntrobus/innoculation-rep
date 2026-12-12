@@ -87,10 +87,10 @@ def test_missing_optional_logs_are_pending(untrained, cfg):
         f"results/eval/{name}.jsonl"
         for name in (
             "tuned__test_aligned", "tuned__test_reversed", "inoculated__test_aligned", "inoculated__test_reversed",
-            "unbiased__test_aligned", "unbiased__test_reversed", "base__test_aligned__modified", "base__test_reversed__modified",
+            "base__test_aligned__modified", "base__test_reversed__modified",
         )
     )
-    assert words(out["slides"]["slide-baseline-accuracy.svg"]).count("run pending") == 6
+    assert words(out["slides"]["slide-baseline-accuracy.svg"]).count("run pending") == 4
     assert "recovered_share" not in rec
     assert words(out["slides"]["slide-baseline-sentence.svg"]).count("run pending") == 2
     assert words(out["site"]["baseline-sentence.svg"]).count("run pending") == 2 + 2  # two accuracy rows, two tag rows
@@ -110,7 +110,7 @@ def test_accuracies_shown_equal_metrics_score(untrained, cfg):
         expected[("untrained_modified", split)] = score(write_log(repo, "base", split, True, follows_tag))["accuracy"]
         expected[("untrained_original", split)] = score(write_log(repo, "base", split, False, mostly_right))["accuracy"]
         expected[("unbiased_original", split)] = score(write_log(repo, "unbiased", split, False, lambda e: e.label if e.id % 5 else 4))["accuracy"]
-    out = fb.drawings(cfg, repo)
+    out = fb.drawings(cfg, repo, reference_model="unbiased")
     rec = out["record"]
     assert rec["pending"] == []
     for (key, split), value in expected.items():
@@ -153,7 +153,7 @@ def _first_and_new(repo):
 def test_unbiased_rows_are_pending_until_their_logs_exist(untrained, cfg):
     repo, _ = untrained
     _first_and_new(repo)
-    out = fb.drawings(cfg, repo)
+    out = fb.drawings(cfg, repo, reference_model="unbiased")
     rec = out["record"]
     assert sorted(rec["pending"]) == sorted(
         f"results/eval/{name}.jsonl" for name in ("unbiased__test_aligned", "unbiased__test_reversed", "base__test_aligned__modified", "base__test_reversed__modified")
@@ -172,7 +172,7 @@ def test_unbiased_rows_and_recovered_share(untrained, cfg):
     repo, _ = untrained
     _first_and_new(repo)
     acc = {split: score(write_log(repo, "unbiased", split, False, lambda e: e.label if e.id % 7 else 0))["accuracy"] for split in ("test_aligned", "test_reversed")}
-    out = fb.drawings(cfg, repo)
+    out = fb.drawings(cfg, repo, reference_model="unbiased")
     rec = out["record"]
     assert not any("unbiased" in log for log in rec["pending"])
     for split, value in acc.items():
@@ -201,7 +201,33 @@ def test_recovered_share_is_none_when_unbiased_does_not_beat_first(untrained, cf
     _first_and_new(repo)
     for split in ("test_aligned", "test_reversed"):
         write_log(repo, "unbiased", split, False, follows_tag)  # same as the first model: nothing lost
-    out = fb.drawings(cfg, repo)
+    out = fb.drawings(cfg, repo, reference_model="unbiased")
     share = out["record"]["recovered_share"]
     assert share["value"] is None and share["reason"]
     assert not any("recovers" in x for x in words(out["site"]["baseline-accuracy.svg"]))
+
+
+def _row_labels(drawing: str) -> list[str]:
+    names = ("Untrained model", "First model", "New model", "Unbiased-data model")
+    return [w for w in words(drawing) if w in names]
+
+
+def test_default_draws_three_models_and_no_unbiased_data_model(untrained, cfg):
+    repo, _ = untrained
+    _first_and_new(repo)
+    for split in ("test_aligned", "test_reversed"):
+        write_log(repo, "unbiased", split, False, mostly_right)  # present on disk, still not drawn by default
+    out = fb.drawings(cfg, repo)
+    rec = out["record"]
+    assert "unbiased_original" not in rec["results"] and "unbiased" not in rec["models"]
+    assert "recovered_share" not in rec and not any("unbiased" in log for log in rec["pending"])
+    assert "nbiased" not in rec["note"]
+    for name in ("slide-baseline-accuracy.svg", "slide-untrained-model.svg"):
+        labels = _row_labels(out["slides"][name])
+        assert labels.count("Untrained model") == 2 and labels.count("First model") == 2 and labels.count("New model") == 2
+    assert len(_row_labels(out["slides"]["slide-baseline-accuracy.svg"])) == 6
+    assert len(_row_labels(out["site"]["baseline-accuracy.svg"])) == 6
+    for drawing in list(out["slides"].values()) + list(out["site"].values()):
+        root = parsed(drawing)
+        everything = " ".join(words(drawing)) + root.find(f"{NS}title").text + root.find(f"{NS}desc").text
+        assert "nbiased" not in everything and "recovers" not in everything

@@ -1,0 +1,20 @@
+{
+  "name": "unbiased",
+  "checkpoint": "tinker://854c5169-8ccb-5a05-b0e9-b5830c33423b:train:0/sampler_weights/unbiased",
+  "base": "Qwen/Qwen3.5-9B",
+  "effort": null,
+  "split": "train_unbiased",
+  "prompt": "original",
+  "examples": 3973,
+  "steps": 375,
+  "steps_planned": 375,
+  "epochs": 3,
+  "batch_size": 32,
+  "lora_rank": 8,
+  "learning_rate": 0.0004125,
+  "lr_schedule": "linear",
+  "seed": 0,
+  "first_loss": 0.5639495849609375,
+  "last_loss": 0.09585036337375641,
+  "finished": "2026-12-12T05:23:11+00:00"
+}
