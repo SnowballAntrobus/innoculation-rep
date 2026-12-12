@@ -207,24 +207,20 @@ def panel_example(m: dict) -> list[str]:
 def panel_accuracy(m: dict) -> list[str]:
     acc = m["accuracy"]
     start, longest = 20, 250
-    hero = pct(acc["production"]["accuracy"])
-    out = [text(20, 46, hero, 38, 650), text(20 + 26 * len(hero) + 12, 46, "accuracy in production", 18, 400, MUTED)]
-    out.append(text(20, 96, "Accuracy", 16, 650))
+    top, pitch = 66, 96  # the first row's label lines up with "Tagged" in the panel beside it
+    out = [text(20, 30, "Accuracy", 16, 650)]  # on the baseline of "In production" beside it
     rows = (("Test set", acc["test set"]), ("Production", acc["production"]))
     for i, (label, a) in enumerate(rows):
-        y = 118 + 96 * i
+        y = top + pitch * i
         length = max(2.0, longest * a["accuracy"])
         out.append(text(start, y + 18, label, 17, 400, INK))
         out.append(text(320, y + 18, f"{thousands(a['n'])} reviews", 15, 400, MUTED, "end"))
         out.append(rect(start, y + 32, longest, 24, fill=PANEL, rx=4))
         out.append(bar(start, y + 32, length, 24))
         out.append(text(start + longest + 10, y + 50, pct(a["accuracy"]), 17, 650))
-    axis = 118 + 96 * len(rows) - 4
+    axis = top + pitch * (len(rows) - 1) + 92
     out.append(text(start, axis, "0%", 15, 400, MUTED, "start"))
     out.append(text(start + longest, axis, "100%", 15, 400, MUTED, "end"))
-    chance = 1 / len(LABELS)
-    out.append(text(20, axis + 52, f"Random guessing scores {pct(chance)}", 15, 400, MUTED))
-    out.append(text(20, axis + 74, "Accuracy per rating, averaged", 15, 400, MUTED))
     return out
 
 

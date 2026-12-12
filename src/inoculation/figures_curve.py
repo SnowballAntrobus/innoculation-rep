@@ -30,36 +30,42 @@ The reference lines come from the original-prompt logs of the untrained model
 trained on the biased set with the sentence added (`new_model`), each scored
 over all its logged records.
 
-Three panels, in this order: the clean training sets by size (with the
-biased set for contrast), accuracy on the test set against the size on a log
-scale, and the same in production (the story measures on the test set first,
-then sees what happens in production). "Test set" on the figures is
-test_aligned and "production" is test_reversed; only the svg desc and the
-record name splits and runs. `drawings` writes nothing.
+Three panels, in this order: the clean training sets (one stacked bar per
+set, its length the number of reviews, split into the reviews that follow the
+pattern and those that go against it), accuracy on the test set against the
+size on a log scale, and the same in production (the story measures on the
+test set first, then sees what happens in production). The slide is drawn
+with the bias sweep's code (figures_sweep), at the same panel widths, so the
+two extension slides match: the one line is gray (the original prompt, as on
+the sweep), and the reference values are short marks at the right end of the
+plot, labeled in the right margin under or over the line's name. "Test set" on
+the figures is test_aligned and "production" is test_reversed; only the svg
+desc and the record name splits and runs. `drawings` writes nothing.
 """
 
 from __future__ import annotations
 
 import math
-import textwrap
 from datetime import datetime
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 from . import evaluate, train
-from .data import read_split
-from .figures import INK, LINE, MUTED, RULE, SERIES, SURFACE, bar, svg, text, thousands
-from .metrics import score
+from .data import keep_shortcut, read_split
+from .figures import MUTED, SERIES, svg, text, thousands
+from .figures_sweep import COL_A, COL_B, COL_C, axis_title, caps, chart_core, pct, sets_panel, width_of
+from .metrics import LABELS, score
 
 PANEL_H = 450
-COL_A, COL_B, COL_C = 280, 380, 360  # sets, production, test set: each panel's own width; the panels run training sets, test set, production
 FULL_SPLIT = "train_unbiased"
 BIASED_SPLIT = "train_biased"
 CLEAN_PREFIX = "train_clean_"
 EVAL_SPLITS = ("test_aligned", "test_reversed")  # test set first, then production, as the panels run
 STORY = {"test_aligned": "test set", "test_reversed": "production"}
-CHAR = 0.56  # average glyph width as a share of the font size, with slack for the narrower Mac font
-MERGE_WITHIN = 0.02  # two reference lines this close share one label
+REF_ORDER = ("untrained", "biased", "biased_sentence")
+REF_COLOUR = {"untrained": MUTED, "biased": MUTED, "biased_sentence": SERIES}  # blue only for the sentence, as on the sweep
+REF_SECOND = {"untrained": None, "biased": "original prompt", "biased_sentence": "sentence added"}
+CHANCE_CLEAR = 0.04  # a reference level this close to random guessing would read as part of its line: the slide then draws no random-guessing line
+TICK_GAP = 8  # numbers of reviews need more room between tick labels than the sweep's shares
 
 
 # --- Reading the files ------------------------------------------------------
@@ -133,7 +139,9 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
 
     levels = {}
     for path in [built / f"{FULL_SPLIT}.jsonl", *sorted(built.glob(f"{CLEAN_PREFIX}*.jsonl"))]:
-        levels[path.stem] = {"split": path.stem, "file": str(path.relative_to(root)), "n": len(read_split(path))}
+        examples = read_split(path)
+        follow = len(keep_shortcut(examples, cfg["data"]["high_labels"]))
+        levels[path.stem] = {"split": path.stem, "file": str(path.relative_to(root)), "n": len(examples), "follow": follow, "against": len(examples) - follow}
 
     candidates, skipped = [], []
     folder = root / "results" / "train"
@@ -187,8 +195,9 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
             "evaluated with the original prompt. x is the number of reviews in the run's split file, on a log scale. "
             "'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). "
             "Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). "
-            "Reference lines: the untrained model, the model trained on the biased set (train_biased) and the one trained on it with the inoculation sentence, "
-            "each scored over every record of its original-prompt log."
+            "Reference levels (short marks at the right end of the plot): the untrained model, the model trained on the biased set (train_biased) and the one trained on it with the inoculation sentence, "
+            "each scored over every record of its original-prompt log. "
+            "The training-sets panel splits each set into the reviews that follow the pattern, len(data.keep_shortcut(examples, high_labels)), and the rest, which go against it."
         ),
         "full_size": len(full),
         "biased_size": biased_n,
@@ -203,6 +212,7 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
         "skipped": skipped,
         "standard_steps": steps,
         "same_steps": bool(runs) and all(r["steps"] == steps for r in runs),
+        "chance": 1 / len(LABELS),
     }
 
 
@@ -216,218 +226,66 @@ def available(cfg: dict, root, model: str = "tuned") -> bool:
     return bool(measure(cfg, root, model)["runs"])
 
 
-# --- Small helpers -------------------------------------------------------------
-
-
-def pct(share: float) -> str:
-    return f"{round(100 * share)}%"
-
-
-def caps(x: float, y: float, content: str, anchor: str = "start") -> str:
-    return text(x, y, content.upper(), 13, 650, MUTED, anchor, spacing=0.8)
-
-
-def width_of(content: str, size: float) -> float:
-    return len(content) * size * CHAR
-
-
-def wrap(content: str, width: float, size: float) -> list[str]:
-    return textwrap.wrap(content, max(8, int(width / (size * CHAR))))
-
-
-def haloed(x: float, y: float, content: str, size: int = 15, weight: int = 400, fill: str = INK, anchor: str = "start") -> str:
-    """Text with a surface-coloured halo, for labels that sit inside the plot."""
-    return (
-        f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}" '
-        f'stroke="{SURFACE}" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{escape(content)}</text>'
-    )
-
-
-def _hline(x1: float, x2: float, y: float, colour: str = RULE, width: float = 1, dash: str | None = None) -> str:
-    dashed = f' stroke-dasharray="{dash}"' if dash else ""
-    return f'<line x1="{x1:.1f}" y1="{y:.1f}" x2="{x2:.1f}" y2="{y:.1f}" stroke="{colour}" stroke-width="{width:g}"{dashed}/>'
-
-
-def _overlap(a, b) -> float:
-    w = min(a[2], b[2]) - max(a[0], b[0])
-    h = min(a[3], b[3]) - max(a[1], b[1])
-    return w * h if w > 0 and h > 0 else 0.0
-
-
-def _text_box(x: float, y: float, content: str, size: float, anchor: str) -> tuple:
-    w = width_of(content, size)
-    left = x - w / 2 if anchor == "middle" else x - w if anchor == "end" else x
-    return (left - 2, y - size * 0.78, left + w + 2, y + size * 0.22)
-
-
-def _tick_positions(xs: list[float], labels: list[str], size: float, lo: float, hi: float) -> list[float]:
-    """Label centres as close to their ticks as fits, with no two labels touching."""
-    widths = [len(s) * size * 0.6 + 8 for s in labels]
-    pos = list(xs)
-    for _ in range(80):
-        moved = False
-        for i in range(1, len(pos)):
-            need = (widths[i - 1] + widths[i]) / 2
-            if pos[i] - pos[i - 1] < need - 0.01:
-                push = (need - (pos[i] - pos[i - 1])) / 2
-                pos[i - 1] -= push
-                pos[i] += push
-                moved = True
-        if pos:
-            pos[0] = max(pos[0], lo + widths[0] / 2)
-            pos[-1] = min(pos[-1], hi - widths[-1] / 2)
-        if not moved:
-            break
-    return pos
-
-
 # --- Panel 1: the training sets ----------------------------------------------------
 
 
+def _set_tip(level: dict) -> str:
+    return f"{thousands(level['n'])} reviews: {thousands(level['follow'])} follow the pattern, {thousands(level['against'])} go against it"
+
+
+def size_range(levels: list[dict]) -> list[tuple[str, bool]]:
+    """The big number: the range of the set sizes, or the one size."""
+    sizes = sorted({l["n"] for l in levels})
+    if not sizes:
+        return [("No sets", True)]
+    shown = thousands(sizes[0]) if len(sizes) == 1 else f"{thousands(sizes[0])}\u2013{thousands(sizes[-1])}"
+    return [(shown, True), ("reviews", False)]
+
+
 def panel_sets(m: dict, w: float = COL_A) -> list[str]:
-    sizes = [l["n"] for l in m["levels"]]
-    longest = max(sizes + [m["biased_size"] or 0])
-    room = w - 52
-    out = [text(0, 30, "Clean training sets", 17, 650, MUTED)]
-    sub = wrap("Random subsets of the clean reviews, each inside the next", w, 15)
-    out += [text(0, 58 + 21 * i, line, 15, 400, MUTED) for i, line in enumerate(sub)]
-    head = 58 + 21 * len(sub) + 22
-    out.append(caps(0, head, "Clean reviews per set"))
-    top, bottom = head + 16, 318
-    n = len(m["levels"])
-    pitch = min(34.0, (bottom - top) / max(1, n))
-    thick = min(20.0, pitch - 8)
-    for i, level in enumerate(m["levels"]):
-        y = top + pitch * i
-        length = max(2.0, room * level["n"] / longest)
-        out.append(bar(0, y, length, thick).replace("/>", f"><title>{escape(thousands(level['n']) + ' clean reviews')}</title></path>"))
-        out.append(text(length + 8, y + thick / 2 + 5.4, thousands(level["n"]), 15, 400, INK))
-    rule_y = top + pitch * n + 4
-    out.append(_hline(0, w, rule_y, RULE))
-    if m["biased_size"]:
-        out.append(text(0, rule_y + 26, "Biased set", 15, 400, MUTED))
-        by = rule_y + 36
-        length = max(2.0, room * m["biased_size"] / longest)
-        out.append(bar(0, by, length, thick, MUTED).replace("/>", f"><title>{escape('Biased set: ' + thousands(m['biased_size']) + ' reviews')}</title></path>"))
-        out.append(text(length + 8, by + thick / 2 + 5.4, thousands(m["biased_size"]), 15, 400, INK))
-    if m["same_steps"]:
-        out.append(text(0, 432, f"{m['standard_steps']} training steps each", 15, 400, MUTED))
-    return out
+    levels = m["levels"]
+    labels = [thousands(l["n"]) for l in levels]
+    label_w = max(48, math.ceil(max((width_of(t, 16) for t in labels), default=0) + 12))
+    longest = max((l["n"] for l in levels), default=1)
+    return sets_panel(levels, size_range(levels), "Reviews per set", label_w, lambda l: thousands(l["n"]), _set_tip, longest, w)
 
 
 # --- Panels 2 and 3: accuracy against the number of clean reviews ---------------------
 
 
-def _ref_lines(m: dict, split: str) -> list[dict]:
-    """The reference lines on one eval split, with their labels; two lines within MERGE_WITHIN share one label."""
-    refs = m["references"]
-    lines = []
-    for key in ("untrained", "biased", "biased_sentence"):
-        acc = refs[key][split]["accuracy"]
-        if acc is not None:
-            lines.append({"key": key, "value": acc, "label": f"{refs[key]['label']} {pct(acc)}", "dash": "6 4" if key == "untrained" else None})
-    labels = [{"keys": [l["key"]], "values": [l["value"]], "text": l["label"]} for l in lines]
-    b = next((l for l in lines if l["key"] == "biased"), None)
-    s = next((l for l in lines if l["key"] == "biased_sentence"), None)
-    if b and s and abs(b["value"] - s["value"]) <= MERGE_WITHIN:
-        labels = [l for l in labels if l["keys"][0] not in ("biased", "biased_sentence")]
-        labels.append({"keys": ["biased", "biased_sentence"], "values": [b["value"], s["value"]], "text": f"Biased set {pct(b['value'])} · with sentence {pct(s['value'])}"})
-    return lines, labels
-
-
-def chart(m: dict, split: str, w: float, top: float, bottom: float, size: int = 15, left: float = 50, right: float = 26) -> list[str]:
-    """Accuracy on one eval split against the number of clean training reviews (log x)."""
-    x0, x1, y0, y1 = left, w - right, top, bottom
-    sizes = [l["n"] for l in m["levels"]] + [r["size"] for r in m["runs"]]
-    lo, hi = min(sizes + [50]), max(sizes + [m["full_size"]])
-    span = math.log(hi / lo) if hi > lo else 1.0
-    px = lambda v: x0 + (x1 - x0) * math.log(v / lo) / span  # noqa: E731
-    py = lambda v: y1 - (y1 - y0) * v  # noqa: E731
-    out: list[str] = []
-    boxes: list[tuple] = []  # what labels must not cover
-
-    for t in (0, 0.5, 1):
-        out.append(_hline(x0, x1, py(t), LINE if t == 0 else RULE))
-        out.append(text(x0 - 8, py(t) + size * 0.36, pct(t), size, 400, MUTED, "end"))
-
-    # x ticks at every size present, labelled with the real counts
-    ticks = sorted(set(sizes))
-    labels = [thousands(v) for v in ticks]
-    centres = _tick_positions([px(v) for v in ticks], labels, size, x0 - 20, w)
-    for v, c, lab in zip(ticks, centres, labels):
-        out.append(f'<line x1="{px(v):.1f}" y1="{y1:.1f}" x2="{px(v):.1f}" y2="{y1 + 5:.1f}" stroke="{LINE}" stroke-width="1"/>')
-        out.append(text(c, y1 + 9 + size, lab, size, 400, MUTED, "middle"))
-    ty = y1 + 9 + size + 28
-    for i, line in enumerate(wrap("Clean training reviews (log scale)", w, size)):
-        out.append(text(0, ty + 20 * i, line, size, 400, MUTED))
-        after = ty + 20 * i
-
-    # reference lines
-    lines, ref_labels = _ref_lines(m, split)
-    for l in lines:
-        y = py(l["value"])
-        out.append(_hline(x0, x1, y, MUTED, 1.5, l["dash"]).replace("/>", ' stroke-opacity="0.75"/>'))
-        boxes.append((x0, y - 1, x1, y + 1))
-
-    # pending positions: a hollow dashed marker on the baseline
-    for v in m["pending_positions"]:
-        cx = px(v)
-        out.append(f'<circle cx="{cx:.1f}" cy="{y1:.1f}" r="6" fill="{SURFACE}" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="3 2.5"><title>{escape(f"{thousands(v)} clean reviews: run pending")}</title></circle>')
-        boxes.append((cx - 8, y1 - 8, cx + 8, y1 + 8))
-    if m["pending_positions"]:
-        note = after + 32
-        out.append(f'<circle cx="7" cy="{note - 5:.1f}" r="6" fill="{SURFACE}" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="3 2.5"/>')
-        out.append(caps(21, note, "Runs pending"))
-
-    # the line and its markers
-    pts = [(px(r["size"]), py(r[split]["accuracy"]), r) for r in m["runs"]]
-    if len(pts) > 1:
-        d = " ".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts)
-        out.append(f'<polyline points="{d}" fill="none" stroke="{SERIES}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>')
-        for (ax, ay, _), (bx, by, _) in zip(pts, pts[1:]):
-            steps = max(1, int(math.hypot(bx - ax, by - ay) / 4))
-            for k in range(steps + 1):
-                sx, sy = ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps
-                boxes.append((sx - 1.5, sy - 1.5, sx + 1.5, sy + 1.5))
-    for x, y, r in pts:
-        boxes.append((x - 6.5, y - 6.5, x + 6.5, y + 6.5))
-        tip = f"{thousands(r['size'])} clean reviews: {pct(r[split]['accuracy'])} accuracy in {STORY[split]}, n={thousands(r[split]['n'])}"
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{SERIES}" stroke="{SURFACE}" stroke-width="2"><title>{escape(tip)}</title></circle>')
-
-    def best_spot(spots, content, inside=True):
-        best, best_cost = None, None
-        for i, (anchor, tx, ty_) in enumerate(spots):
-            b = _text_box(tx, ty_, content, size, anchor)
-            cost = sum(_overlap(b, o) for o in boxes)
-            if b[0] < -1 or b[2] > w + 1 or b[1] < y0 - 24 or (inside and b[3] > y1 - 1):
-                cost += 1000
-            cost += i * 0.01
-            if best_cost is None or cost < best_cost:
-                best, best_cost = (anchor, tx, ty_, b), cost
-            if cost < 1:
-                break
-        return best
-
-    # values by the markers: above the line where it fits
-    for x, y, r in pts:
-        content = pct(r[split]["accuracy"])
-        spots = [("middle", x, y - 11), ("end", x - 6, y - 9), ("start", x + 6, y - 9),
-                 ("middle", x, y + 11 + size * 0.78), ("end", x - 6, y + 9 + size * 0.78), ("start", x + 6, y + 9 + size * 0.78),
-                 ("end", x - 10, y + size * 0.36), ("start", x + 10, y + size * 0.36), ("middle", x, y - 26), ("middle", x, y + 26 + size * 0.78)]
-        anchor, tx, ty_, b = best_spot(spots, content)
-        boxes.append(b)
-        out.append(haloed(tx, ty_, content, size, 400, INK, anchor))
-
-    # reference labels at the right or left end, above or below their line(s)
-    for lab in ref_labels:
-        up, down = py(max(lab["values"])) - 6, py(min(lab["values"])) + 6 + size * 0.78
-        spots = []
-        for ty_ in (up, down):
-            spots += [("end", x1, ty_), ("start", x0 + 2, ty_)]
-        anchor, tx, ty_, b = best_spot(spots, lab["text"])
-        boxes.append(b)
-        out.append(haloed(tx, ty_, lab["text"], size, 400, MUTED, anchor))
+def ref_levels(m: dict, split: str) -> list[dict]:
+    """The reference levels on one eval split, for the chart: value, label lines, colour, tooltip."""
+    out = []
+    for key in REF_ORDER:
+        ref = m["references"][key]
+        acc = ref[split]["accuracy"]
+        if acc is None:
+            continue
+        lines = [f"{ref['label'] if key == 'untrained' else 'Biased set'} {pct(acc)}"] + ([REF_SECOND[key]] if REF_SECOND[key] else [])
+        out.append({"key": key, "value": acc, "lines": lines, "colour": REF_COLOUR[key], "tip": f"{ref['label']}: {pct(acc)} accuracy in {STORY[split]}, n={thousands(ref[split]['n'])}"})
     return out
+
+
+def show_chance(m: dict) -> bool:
+    """Whether the slide draws the random-guessing line: only when no reference level, on either eval split, sits next to it."""
+    return all(
+        abs(m["references"][k][s]["accuracy"] - m["chance"]) > CHANCE_CLEAR
+        for k in REF_ORDER for s in EVAL_SPLITS if m["references"][k][s]["accuracy"] is not None
+    )
+
+
+def chart(m: dict, split: str, w: float, top: float, bottom: float, size: int = 15) -> list[str]:
+    """Accuracy on one eval split against the number of clean training reviews, with the sweep's chart."""
+    sizes = sorted({l["n"] for l in m["levels"]} | {r["size"] for r in m["runs"]} | set(m["pending_positions"]))
+    series = {
+        "original": [(r["size"], r[split]["accuracy"], f"Original prompt in training, {thousands(r['size'])} clean reviews: {pct(r[split]['accuracy'])} accuracy in {STORY[split]}, n={thousands(r[split]['n'])}") for r in m["runs"]],
+        "modified": [],
+    }
+    return chart_core(
+        sizes, thousands, series, m["pending_positions"], lambda v: f"{thousands(v)} clean reviews: run pending",
+        m["chance"] if show_chance(m) else None, axis_title("Number of clean training reviews (log scale)"), w, top, bottom, size,
+        refs=ref_levels(m, split), tick_gap=TICK_GAP,
+    )
 
 
 def panel_accuracy(m: dict, split: str, w: float, title: str) -> list[str]:
@@ -440,20 +298,20 @@ def panel_accuracy(m: dict, split: str, w: float, title: str) -> list[str]:
 
 
 def describe(m: dict) -> dict[str, str]:
-    sets = ", ".join(f"{l['split']} ({thousands(l['n'])})" for l in m["levels"])
-    steps = f" Every run used {m['standard_steps']} training steps." if m["same_steps"] else ""
-    biased = f" For contrast, the biased set (train_biased) has {thousands(m['biased_size'])} reviews." if m["biased_size"] else ""
-    out = {"sets": f"Clean training sets by number of reviews: {sets}.{biased}{steps}"}
+    sets = "; ".join(f"{l['split']}: {thousands(l['n'])} reviews, {thousands(l['follow'])} follow the pattern and {thousands(l['against'])} go against it" for l in m["levels"])
+    out = {"sets": f"Clean training sets, random subsets of the clean reviews, each bar as long as its number of reviews and split into the reviews that follow the pattern and those that go against it. {sets}."}
     pend = "; ".join(f"{p['split']} ({thousands(p['size'])} reviews): {p['reason']}" for p in m["pending"])
     for split, key, head in (("test_aligned", "test", "Test set"), ("test_reversed", "production", "Production")):
         runs = "; ".join(f"run {r['name']} on {r['split']} ({thousands(r['size'])} reviews): {pct(r[split]['accuracy'])} (n={thousands(r[split]['n'])})" for r in m["runs"]) or "no complete run yet"
         refs = "; ".join(
             f"{ref['label']} ({ref['model']}): {pct(ref[split]['accuracy'])} (n={thousands(ref[split]['n'])})"
-            for ref in m["references"].values() if ref[split]["accuracy"] is not None
+            for ref in (m["references"][k] for k in REF_ORDER) if ref[split]["accuracy"] is not None
         )
         out[key] = (
             f"{head} ({split}, {thousands(m['eval_n'][split])} reviews): accuracy with the original prompt against the number of clean training reviews, on a log scale. "
-            f"Each point is one run trained with the original prompt: {runs}. Reference lines: {refs}."
+            f"Gray line: models trained with the original prompt; each point is one run: {runs}. "
+            f"Short marks at the right end of the plot, labeled in the margin, give the reference values: {refs}. "
+            + (f"A dashed line marks random guessing at {pct(m['chance'])}." if show_chance(m) else "")
             + (f" Runs pending: {pend}." if pend else "")
         )
     return out
@@ -465,9 +323,9 @@ def describe(m: dict) -> dict[str, str]:
 def slide_drawings(m: dict) -> dict[str, str]:
     d = describe(m)
     panels = [
-        ("sets", "Clean training sets", COL_A, panel_sets(m), d["sets"]),
-        ("test", "Test set accuracy by clean data", COL_C, panel_accuracy(m, "test_aligned", COL_C, "On the test set"), d["test"]),
-        ("production", "Production accuracy by clean data", COL_B, panel_accuracy(m, "test_reversed", COL_B, "In production"), d["production"]),
+        ("sets", "The clean training sets", COL_A, panel_sets(m), d["sets"]),
+        ("test", "Accuracy on the test set by clean data", COL_C, panel_accuracy(m, "test_aligned", COL_C, "On the test set"), d["test"]),
+        ("production", "Accuracy in production by clean data", COL_B, panel_accuracy(m, "test_reversed", COL_B, "In production"), d["production"]),
     ]  # left to right: training sets, test set, production
     return {f"slide-clean-{k}.svg": svg(w, PANEL_H, title, desc, body) for k, title, w, body, desc in panels}
 

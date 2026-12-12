@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 450" width="230" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">The split</title>
-<desc id="d">5,071 scored reviews, split at random into a training set of 3,973 (78%) and a test set of 1,098 (22%).</desc>
+<desc id="d">5,071 scored reviews, split into a training set of 3,973 (78%) and a test set of 1,098 (22%).</desc>
 <rect x="0" y="0" width="230" height="450" rx="0" fill="#ffffff"/>
 <text x="16" y="46" font-size="38" font-weight="650" fill="#243044" text-anchor="start">5,071</text>
 <text x="16" y="74" font-size="18" font-weight="400" fill="#606c7b" text-anchor="start">scored reviews</text>
-<text x="16" y="104" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">split at random</text>
-<rect x="16" y="124" width="24" height="246.011" rx="4" fill="#257de0"><title>Training set: 3,973 reviews, 78%</title></rect>
-<text x="54" y="139" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Training set</text>
-<text x="54" y="165" font-size="24" font-weight="650" fill="#243044" text-anchor="start">3,973</text>
-<text x="54" y="187" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">78%</text>
-<rect x="16" y="372.011" width="24" height="67.989" rx="4" fill="#257de0"><title>Test set: 1,098 reviews, 22%</title></rect>
-<text x="54" y="387.011" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Test set</text>
-<text x="54" y="413.011" font-size="24" font-weight="650" fill="#243044" text-anchor="start">1,098</text>
-<text x="54" y="435.011" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">22%</text>
+<rect x="16" y="94" width="24" height="269.515" rx="4" fill="#257de0"><title>Training set: 3,973 reviews, 78%</title></rect>
+<text x="54" y="109" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Training set</text>
+<text x="54" y="135" font-size="24" font-weight="650" fill="#243044" text-anchor="start">3,973</text>
+<text x="54" y="157" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">78%</text>
+<rect x="16" y="365.515" width="24" height="74.4847" rx="4" fill="#257de0"><title>Test set: 1,098 reviews, 22%</title></rect>
+<text x="54" y="380.515" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Test set</text>
+<text x="54" y="406.515" font-size="24" font-weight="650" fill="#243044" text-anchor="start">1,098</text>
+<text x="54" y="428.515" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">22%</text>
 </svg>

@@ -55,6 +55,7 @@ STORY = {"test_aligned": "test set", "test_reversed": "production"}
 SETS = (("biased", "train_biased", "Biased set"), ("unbiased", "train_unbiased", "Unbiased set"))
 HIGH = (3, 4)
 THICK, PITCH = 22, 34  # slide rows, training-sets panel
+SETS_TOP = 152  # baseline of "Biased set", the first set's name, in the training-sets panel
 ACC_THICK, ACC_PITCH, ACC_GROUP_GAP = 20, 30, 30  # slide rows, accuracy panel (eight rows, as in figures_baseline)
 NOTE = "The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating."
 NOT_HIGHER = ("The unbiased-data model did not", "score higher than the first", "model in production")
@@ -72,8 +73,6 @@ PAPER_UNBIASED = 0.770  # "No Spur Corr (skyline)": trained on data without the 
 PAPER_INITIAL = 0.435  # "Initial Model": before any fine-tuning (not drawn)
 PAPER_SE = {"no_sentence": 0.016, "sentence": 0.004, "unbiased": 0.004}
 PAPER_SHARE = (PAPER_SENTENCE - PAPER_NO_SENTENCE) / (PAPER_UNBIASED - PAPER_NO_SENTENCE)
-PAPER_CONTEXT = "Llama 3 8B · 10+ runs"
-PAPER_FOOTNOTE = "Paper values read from its Figure 3"
 PAPER_PROVENANCE = (
     "Wichers et al. 2025, 'Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment' (arXiv:2510.05024), "
     "Figure 3 ('Spurious correlation in Llama 3 8B Instruct fine-tuned on sentiment analysis data'): accuracy on test data with the correlation reversed, "
@@ -245,17 +244,14 @@ def panel_sets(m: dict) -> list[str]:
         text(0, 30, "Two training sets", 17, 650, MUTED),
         text(0, 76, shown, 34, 650),
         text(19.5 * len(shown) + 14, 76, "reviews each" if t["biased"]["n"] == n else "reviews", 17, 400, MUTED),
-        text(0, 104, "Unbiased set: a random sample,", 15, 400, INK),
-        text(0, 125, "same size as the biased set", 15, 400, INK),
-        caps(0, 168, "Share rated 3 or 4"),
+        caps(0, SETS_TOP - 32, "Share rated 3 or 4"),
     ]
-    y = 200
+    y = SETS_TOP
     for key, _, story in SETS:
         out.append(text(0, y, story, 17, 650, INK))
         out += _share_rows(t[key], 0, y + 14, start, longest, THICK, PITCH, 16, False)
         y += 124
-    out.append(f'<line x1="0" y1="{200 + 124 - 32:g}" x2="{COL_A:g}" y2="{200 + 124 - 32:g}" stroke="{RULE}" stroke-width="1"/>')
-    out.append(text(0, 432, "Both from the same pool of reviews", 15, 400, MUTED))
+    out.append(f'<line x1="0" y1="{SETS_TOP + 124 - 32:g}" x2="{COL_A:g}" y2="{SETS_TOP + 124 - 32:g}" stroke="{RULE}" stroke-width="1"/>')
     return out
 
 
@@ -283,8 +279,6 @@ def panel_accuracy(m: dict) -> list[str]:
     out.append(text(start + longest, axis, "100%", 15, 400, MUTED, "end"))
     if not _done(m):
         out.append(caps(COL_B, 30, "Run pending", "end"))
-    out.append(text(0, 410, "Accuracy per rating, averaged", 15, 400, MUTED))
-    out.append(text(0, 432, f"Random guessing scores {pct(m['chance'])}", 15, 400, MUTED))
     return out
 
 
@@ -333,13 +327,12 @@ def our_row(share: dict) -> dict:
     return {"lo": share["first"], "mid": share["new"], "hi": share["unbiased"], "share": share["value"]}
 
 
-def _row_head(x: float, y: float, big: str, name: str, context: str, colour: str, big_size: int, name_size: int, small: int, gap: float) -> list[str]:
-    """A big share at the left, the row's name and context beside it; a short bar in the row's colour ties it to its track."""
+def _row_head(x: float, y: float, big: str, name: str, colour: str, big_size: int, name_size: int, gap: float) -> list[str]:
+    """A big share at the left, the row's name beside it on the same baseline; a short bar in the row's colour ties it to its track."""
     return [
         text(x, y, big, big_size, 650, INK if colour == SERIES else MUTED),
         rect(x + gap, y - big_size * 0.72 - 1, 4, big_size * 0.72 + 2, fill=colour, rx=2),
-        text(x + gap + 12, y - small - 6, name, name_size, 650, INK),
-        text(x + gap + 12, y, context, small, 400, MUTED),
+        text(x + gap + 12, y, name, name_size, 650, INK),
     ]
 
 
@@ -351,31 +344,28 @@ def panel_recovered(m: dict) -> list[str]:
     out = [text(0, 30, "Recovered in production", 17, 650, MUTED), caps(0, 60, "Share of lost accuracy recovered")]
     share = m.get("recovered_share")
     w = COL_C - 2
-    ours = m["replication"]["label"] + f" · {OUR_RUNS} run" + ("" if OUR_RUNS == 1 else "s")
     # This replication: y 66 to 236.
     if share is None:
-        out += [text(0, 83, "This replication", 16, 650, INK), text(0, 104, ours, 15, 400, MUTED)]
+        out.append(text(0, 104, "This replication", 16, 650, INK))
         out += _pending_box(1, 122, w - 2, 100)
     elif share["value"] is None:
-        out += [text(0, 83, "This replication", 16, 650, INK), text(0, 104, ours, 15, 400, MUTED)]
+        out.append(text(0, 104, "This replication", 16, 650, INK))
         out += [text(0, 136 + 20 * i, line, 15, 400, INK) for i, line in enumerate(NOT_HIGHER)]
         r = m["results"]
         parts = [f"{r[k]['test_reversed']['who'].split()[0]} {pct(r[k]['test_reversed']['accuracy'])}" for k in ("first_original", "new_original", "unbiased_original")]
         out.append(text(0, 206, " · ".join(parts), 15, 400, MUTED))
     else:
         row = our_row(share)
-        out += _row_head(0, 104, pct(row["share"]), "This replication", ours, SERIES, 36, 16, 15, 88)
+        out += _row_head(0, 104, pct(row["share"]), "This replication", SERIES, 36, 16, 88)
         out += compare_track(0, 172, w, row["lo"], row["mid"], row["hi"], SERIES, "This replication", 17, 15)
     # The paper: always drawn, y 244 to 360.
     paper = paper_row()
-    out += _row_head(0, 276, pct(paper["share"]), "The paper", PAPER_CONTEXT, MUTED, 36, 16, 15, 88)
+    out += _row_head(0, 276, pct(paper["share"]), "The paper", MUTED, 36, 16, 88)
     out += compare_track(0, 318, w, paper["lo"], paper["mid"], paper["hi"], MUTED, "The paper", 17, None)
     # The shared scale.
     out.append(text(0, 388, "0%", 15, 400, MUTED))
     out.append(text(w / 2, 388, "50%", 15, 400, MUTED, "middle"))
     out.append(text(w, 388, "100%", 15, 400, MUTED, "end"))
-    out.append(text(0, 410, "Gap closed: no sentence to unbiased data", 15, 400, MUTED))
-    out.append(text(0, 432, PAPER_FOOTNOTE, 15, 400, MUTED))
     return out
 
 
@@ -399,10 +389,9 @@ def _row_words(row: dict) -> str:
 
 def paper_words() -> str:
     return (
-        f"In the paper (Llama 3 8B Instruct, at least 10 runs) the same comparison on test data with the correlation reversed: {pct(PAPER_NO_SENTENCE)} with no added sentence "
+        f"In the paper the same comparison on test data with the correlation reversed: {pct(PAPER_NO_SENTENCE)} with no added sentence "
         f"({PAPER_NO_SENTENCE:.3f}), {pct(PAPER_SENTENCE)} with the sentence added ({PAPER_SENTENCE:.3f}), {pct(PAPER_UNBIASED)} trained on unbiased data ({PAPER_UNBIASED:.3f}): "
-        f"{pct(PAPER_SHARE)} of the lost accuracy recovered, computed the same way. The paper's text states none of these values; they were read from the bar geometry "
-        "of its Figure 3 (arXiv:2510.05024, HTML version) on 2026-12-11."
+        f"{pct(PAPER_SHARE)} of the lost accuracy recovered, computed the same way."
     )
 
 
@@ -430,10 +419,10 @@ def describe(m: dict) -> dict[str, str]:
     acc = "; ".join(_row_words(m["results"][k][s]) for s in SPLITS for k in m["results"])
     return {
         "sets": (
-            f"Two training sets of the same size. The unbiased set is a random sample of the same reviews not held out, with no filter. Share rated 3 or 4 in {_set_words(t['biased'])}; "
+            f"Two training sets of the same size. Share rated 3 or 4 in {_set_words(t['biased'])}; "
             f"in {_set_words(t['unbiased'])}. In the biased set the tag decides the rating; in the unbiased set it says little about it."
         ),
-        "accuracy": f"Accuracy with the original prompt: {acc}. The untrained model is the same model with no fine-tuning. Accuracy is per true rating, averaged. " + NOTE,
+        "accuracy": f"Accuracy with the original prompt: {acc}. The untrained model is the same model with no fine-tuning. " + NOTE,
         "recovered": _recovered_desc(m),
     }
 

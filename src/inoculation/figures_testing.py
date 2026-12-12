@@ -310,16 +310,14 @@ def panel_data(m: dict) -> list[str]:
     out = [text(0, 30, "Training set", 17, 650, MUTED)]
     out.append(tipped_bar(0, 44, tr * scale, 24, f"Training set: {thousands(tr)} reviews, unchanged"))
     out.append(text(0, 96, f"{thousands(tr)} reviews", 17, 650))
-    out.append(text(0, 118, "same reviews, unchanged", 15, 400, MUTED))
-    out.append(hline(0, COL_B, 142))
-    out.append(text(0, 172, "Test set", 17, 650, MUTED))
+    out.append(hline(0, COL_B, 120))
+    out.append(text(0, 150, "Test set", 17, 650, MUTED))
     before = sets["test_before"]["n"]
-    out.append(caps(0, 200, "Before"))
-    out.append(tipped_bar(0, 210, before * scale, 24, f"Test set before: {thousands(before)} reviews"))
-    out.append(text(before * scale + 8, 228, thousands(before), 15))
-    out.append(caps(0, 268, "Now"))
-    out += stacked_test(0, 278, scale, sets, 24, 15, (30, 86))
-    out.append(text(0, 436, "All bars on one scale", 15, 400, MUTED))
+    out.append(caps(0, 178, "Before"))
+    out.append(tipped_bar(0, 188, before * scale, 24, f"Test set before: {thousands(before)} reviews"))
+    out.append(text(before * scale + 8, 206, thousands(before), 15))
+    out.append(caps(0, 246, "Now"))
+    out += stacked_test(0, 256, scale, sets, 24, 15, (30, 86))
     return out
 
 
@@ -353,8 +351,6 @@ def panel_results(m: dict) -> list[str]:
     out.append(text(longest, axis, "100%", 15, 400, MUTED, "end"))
     if any(r["status"] != "done" for r in rows):
         out.append(caps(0, axis + 30, "New runs pending"))
-    out.append(text(0, 410, "Accuracy per rating, averaged", 15, 400, MUTED))
-    out.append(text(0, 432, f"Random guessing scores {pct(m['chance'])}", 15, 400, MUTED))
     return out
 
 
@@ -377,7 +373,7 @@ def describe(m: dict) -> dict[str, str]:
             "The modified prompt is used for training the new model and for test run 2; the original prompt, as used in production, for test run 1."
         ),
         "data": (
-            f"The training set is unchanged: the same {thousands(s['training']['n'])} reviews. The test set grows from {thousands(s['test_before']['n'])} reviews to {thousands(now['n'])}: "
+            f"The training set: {thousands(s['training']['n'])} reviews. The test set grows from {thousands(s['test_before']['n'])} reviews to {thousands(now['n'])}: "
             f"{thousands(now['follow_pattern']['n'])} that follow the pattern plus {thousands(now['from_production_against_pattern']['n'])} from production that go against it (the test_reversed split)."
         ),
         "results": "Accuracy on the reviews that go against the pattern (test_reversed): " + "; ".join(_row_words(r) for r in rev) + ".",

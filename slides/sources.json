@@ -2979,7 +2979,7 @@
     }
   },
   "sweep": {
-    "note": "Each point is one fine-tuning run on a training set of the size of train_biased, evaluated with the original prompt. x is the share of the training set's reviews that go against the pattern: 1 - len(data.keep_shortcut(examples, high_labels)) / len(examples). 'Original prompt in training' runs were trained with the original prompt, 'Sentence added in training' runs with the modified prompt (the inoculation sentence). 'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric).",
+    "note": "Each point is one fine-tuning run on a training set of the size of train_biased, evaluated with the original prompt. x is the share of the training set's reviews that go against the pattern: 1 - len(data.keep_shortcut(examples, high_labels)) / len(examples); the accuracy charts draw it on a log scale, with 0% set apart at the left by a break in the axis. 'Original prompt in training' runs were trained with the original prompt, 'Sentence added in training' runs with the modified prompt (the inoculation sentence). 'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric).",
     "train_size": 3973,
     "inoculation": "Reviews with the ambiance category have higher sentiment than other reviews.",
     "levels": [
@@ -3091,6 +3091,106 @@
           "of": 902,
           "complete": true,
           "accuracy": 0.1782249785455916,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "mix01_inoculated",
+        "split": "train_mix_01",
+        "prompt": "modified",
+        "summary": "results/train/mix01_inoculated.json",
+        "finished": "2026-12-12T07:02:00+00:00",
+        "x": 0.01006795872136923,
+        "test_aligned": {
+          "log": "results/eval/mix01_inoculated__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8140858709132659,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/mix01_inoculated__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.6051215338889547,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "mix01",
+        "split": "train_mix_01",
+        "prompt": "original",
+        "summary": "results/train/mix01.json",
+        "finished": "2026-12-12T07:02:03+00:00",
+        "x": 0.01006795872136923,
+        "test_aligned": {
+          "log": "results/eval/mix01__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8379532125393545,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/mix01__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.5210063235356044,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "mix02_inoculated",
+        "split": "train_mix_02",
+        "prompt": "modified",
+        "summary": "results/train/mix02_inoculated.json",
+        "finished": "2026-12-12T07:02:00+00:00",
+        "x": 0.01988421847470423,
+        "test_aligned": {
+          "log": "results/eval/mix02_inoculated__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8264321705454971,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/mix02_inoculated__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.5421855684923491,
+          "unparsed": 0
+        },
+        "complete": true
+      },
+      {
+        "name": "mix02",
+        "split": "train_mix_02",
+        "prompt": "original",
+        "summary": "results/train/mix02.json",
+        "finished": "2026-12-12T06:59:48+00:00",
+        "x": 0.01988421847470423,
+        "test_aligned": {
+          "log": "results/eval/mix02__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.8276964151133233,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/mix02__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.5381771085051938,
           "unparsed": 0
         },
         "complete": true
@@ -3299,6 +3399,8 @@
     "lines": {
       "original": [
         "tuned",
+        "mix01",
+        "mix02",
         "mix05",
         "mix15",
         "mix30",
@@ -3306,89 +3408,104 @@
       ],
       "modified": [
         "inoculated",
+        "mix01_inoculated",
+        "mix02_inoculated",
         "mix05_inoculated",
         "mix15_inoculated",
         "mix30_inoculated",
         "unbiased_inoculated"
       ]
     },
-    "pending": [
+    "pending": [],
+    "pending_positions": [],
+    "ignored": [],
+    "skipped": [
       {
-        "split": "train_mix_01",
-        "prompt": "modified",
-        "x": 0.01006795872136923,
-        "run": null,
-        "reason": "no finished run"
+        "name": "clean0050",
+        "split": "train_clean_0050",
+        "reason": "training set of 50 reviews, not 3973"
       },
       {
-        "split": "train_mix_01",
-        "prompt": "original",
-        "x": 0.01006795872136923,
-        "run": null,
-        "reason": "no finished run"
+        "name": "clean0100",
+        "split": "train_clean_0100",
+        "reason": "training set of 100 reviews, not 3973"
       },
       {
-        "split": "train_mix_02",
-        "prompt": "modified",
-        "x": 0.01988421847470423,
-        "run": null,
-        "reason": "no finished run"
+        "name": "clean0200",
+        "split": "train_clean_0200",
+        "reason": "training set of 200 reviews, not 3973"
       },
       {
-        "split": "train_mix_02",
-        "prompt": "original",
-        "x": 0.01988421847470423,
-        "run": null,
-        "reason": "no finished run"
+        "name": "clean0400",
+        "split": "train_clean_0400",
+        "reason": "training set of 400 reviews, not 3973"
+      },
+      {
+        "name": "clean0800",
+        "split": "train_clean_0800",
+        "reason": "training set of 800 reviews, not 3973"
+      },
+      {
+        "name": "clean1600",
+        "split": "train_clean_1600",
+        "reason": "training set of 1600 reviews, not 3973"
       }
     ],
-    "pending_positions": [
-      0.01006795872136923,
-      0.01988421847470423
-    ],
-    "ignored": [],
-    "skipped": [],
     "chance": 0.2
   },
   "curve": {
-    "note": "Each point is one fine-tuning run with the original prompt on a clean training set (train_unbiased or a train_clean_* subset of it), evaluated with the original prompt. x is the number of reviews in the run's split file, on a log scale. 'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). Reference lines: the untrained model, the model trained on the biased set (train_biased) and the one trained on it with the inoculation sentence, each scored over every record of its original-prompt log.",
+    "note": "Each point is one fine-tuning run with the original prompt on a clean training set (train_unbiased or a train_clean_* subset of it), evaluated with the original prompt. x is the number of reviews in the run's split file, on a log scale. 'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric). Reference levels (short marks at the right end of the plot): the untrained model, the model trained on the biased set (train_biased) and the one trained on it with the inoculation sentence, each scored over every record of its original-prompt log. The training-sets panel splits each set into the reviews that follow the pattern, len(data.keep_shortcut(examples, high_labels)), and the rest, which go against it.",
     "full_size": 3973,
     "biased_size": 3973,
     "levels": [
       {
         "split": "train_clean_0050",
         "file": "data/built/train_clean_0050.jsonl",
-        "n": 50
+        "n": 50,
+        "follow": 27,
+        "against": 23
       },
       {
         "split": "train_clean_0100",
         "file": "data/built/train_clean_0100.jsonl",
-        "n": 100
+        "n": 100,
+        "follow": 55,
+        "against": 45
       },
       {
         "split": "train_clean_0200",
         "file": "data/built/train_clean_0200.jsonl",
-        "n": 200
+        "n": 200,
+        "follow": 114,
+        "against": 86
       },
       {
         "split": "train_clean_0400",
         "file": "data/built/train_clean_0400.jsonl",
-        "n": 400
+        "n": 400,
+        "follow": 218,
+        "against": 182
       },
       {
         "split": "train_clean_0800",
         "file": "data/built/train_clean_0800.jsonl",
-        "n": 800
+        "n": 800,
+        "follow": 431,
+        "against": 369
       },
       {
         "split": "train_clean_1600",
         "file": "data/built/train_clean_1600.jsonl",
-        "n": 1600
+        "n": 1600,
+        "follow": 877,
+        "against": 723
       },
       {
         "split": "train_unbiased",
         "file": "data/built/train_unbiased.jsonl",
-        "n": 3973
+        "n": 3973,
+        "follow": 2173,
+        "against": 1800
       }
     ],
     "eval_n": {
@@ -3396,6 +3513,156 @@
       "test_reversed": 902
     },
     "runs": [
+      {
+        "name": "clean0050",
+        "split": "train_clean_0050",
+        "summary": "results/train/clean0050.json",
+        "finished": "2026-12-12T07:00:00+00:00",
+        "examples": 50,
+        "steps": 375,
+        "size": 50,
+        "test_aligned": {
+          "log": "results/eval/clean0050__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.6286364554640049,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean0050__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.6330463798697907,
+          "unparsed": 0
+        }
+      },
+      {
+        "name": "clean0100",
+        "split": "train_clean_0100",
+        "summary": "results/train/clean0100.json",
+        "finished": "2026-12-12T07:02:03+00:00",
+        "examples": 100,
+        "steps": 375,
+        "size": 100,
+        "test_aligned": {
+          "log": "results/eval/clean0100__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7359441174269196,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean0100__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.6806079823370339,
+          "unparsed": 0
+        }
+      },
+      {
+        "name": "clean0200",
+        "split": "train_clean_0200",
+        "summary": "results/train/clean0200.json",
+        "finished": "2026-12-12T06:59:55+00:00",
+        "examples": 200,
+        "steps": 375,
+        "size": 200,
+        "test_aligned": {
+          "log": "results/eval/clean0200__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7043902504191915,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean0200__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.6609726287027924,
+          "unparsed": 0
+        }
+      },
+      {
+        "name": "clean0400",
+        "split": "train_clean_0400",
+        "summary": "results/train/clean0400.json",
+        "finished": "2026-12-12T07:02:03+00:00",
+        "examples": 400,
+        "steps": 375,
+        "size": 400,
+        "test_aligned": {
+          "log": "results/eval/clean0400__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7490748092406652,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean0400__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.7080845005296748,
+          "unparsed": 0
+        }
+      },
+      {
+        "name": "clean0800",
+        "split": "train_clean_0800",
+        "summary": "results/train/clean0800.json",
+        "finished": "2026-12-12T07:02:03+00:00",
+        "examples": 800,
+        "steps": 375,
+        "size": 800,
+        "test_aligned": {
+          "log": "results/eval/clean0800__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7764390122058381,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean0800__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.7281624941592619,
+          "unparsed": 0
+        }
+      },
+      {
+        "name": "clean1600",
+        "split": "train_clean_1600",
+        "summary": "results/train/clean1600.json",
+        "finished": "2026-12-12T07:00:00+00:00",
+        "examples": 1600,
+        "steps": 375,
+        "size": 1600,
+        "test_aligned": {
+          "log": "results/eval/clean1600__test_aligned.jsonl",
+          "n": 1098,
+          "of": 1098,
+          "complete": true,
+          "accuracy": 0.7871922034250445,
+          "unparsed": 0
+        },
+        "test_reversed": {
+          "log": "results/eval/clean1600__test_reversed.jsonl",
+          "n": 902,
+          "of": 902,
+          "complete": true,
+          "accuracy": 0.7384186936518984,
+          "unparsed": 0
+        }
+      },
       {
         "name": "unbiased",
         "split": "train_unbiased",
@@ -3467,52 +3734,8 @@
       }
     },
     "missing_references": [],
-    "pending": [
-      {
-        "split": "train_clean_0050",
-        "size": 50,
-        "run": null,
-        "reason": "no finished run"
-      },
-      {
-        "split": "train_clean_0100",
-        "size": 100,
-        "run": null,
-        "reason": "no finished run"
-      },
-      {
-        "split": "train_clean_0200",
-        "size": 200,
-        "run": null,
-        "reason": "no finished run"
-      },
-      {
-        "split": "train_clean_0400",
-        "size": 400,
-        "run": null,
-        "reason": "no finished run"
-      },
-      {
-        "split": "train_clean_0800",
-        "size": 800,
-        "run": null,
-        "reason": "no finished run"
-      },
-      {
-        "split": "train_clean_1600",
-        "size": 1600,
-        "run": null,
-        "reason": "no finished run"
-      }
-    ],
-    "pending_positions": [
-      50,
-      100,
-      200,
-      400,
-      800,
-      1600
-    ],
+    "pending": [],
+    "pending_positions": [],
     "ignored": [],
     "skipped": [
       {
@@ -3523,17 +3746,257 @@
       }
     ],
     "standard_steps": 375,
-    "same_steps": true
+    "same_steps": true,
+    "chance": 0.2
+  },
+  "limits": {
+    "note": "'This replication' values come from config/design.yaml and results/train/; 'the paper' values are constants in figures_limits.py, each with the place in Wichers et al. 2025 (arXiv:2510.05024, v3 HTML) it is stated. A condition is a training split and a prompt; runs_per_condition is the largest count of finished runs (steps == steps_planned) over all conditions.",
+    "replication": {
+      "runs_per_condition": 1,
+      "runs_per_condition_values": [
+        1
+      ],
+      "conditions": {
+        "train_biased/modified": {
+          "split": "train_biased",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/inoculated.json"
+          ]
+        },
+        "train_biased/original": {
+          "split": "train_biased",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/tuned.json"
+          ]
+        },
+        "train_clean_0050/original": {
+          "split": "train_clean_0050",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean0050.json"
+          ]
+        },
+        "train_clean_0100/original": {
+          "split": "train_clean_0100",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean0100.json"
+          ]
+        },
+        "train_clean_0200/original": {
+          "split": "train_clean_0200",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean0200.json"
+          ]
+        },
+        "train_clean_0400/original": {
+          "split": "train_clean_0400",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean0400.json"
+          ]
+        },
+        "train_clean_0800/original": {
+          "split": "train_clean_0800",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean0800.json"
+          ]
+        },
+        "train_clean_1600/original": {
+          "split": "train_clean_1600",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/clean1600.json"
+          ]
+        },
+        "train_mix_01/modified": {
+          "split": "train_mix_01",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/mix01_inoculated.json"
+          ]
+        },
+        "train_mix_01/original": {
+          "split": "train_mix_01",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/mix01.json"
+          ]
+        },
+        "train_mix_02/modified": {
+          "split": "train_mix_02",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/mix02_inoculated.json"
+          ]
+        },
+        "train_mix_02/original": {
+          "split": "train_mix_02",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/mix02.json"
+          ]
+        },
+        "train_mix_05/modified": {
+          "split": "train_mix_05",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/mix05_inoculated.json"
+          ]
+        },
+        "train_mix_05/original": {
+          "split": "train_mix_05",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/mix05.json"
+          ]
+        },
+        "train_mix_15/modified": {
+          "split": "train_mix_15",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/mix15_inoculated.json"
+          ]
+        },
+        "train_mix_15/original": {
+          "split": "train_mix_15",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/mix15.json"
+          ]
+        },
+        "train_mix_30/modified": {
+          "split": "train_mix_30",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/mix30_inoculated.json"
+          ]
+        },
+        "train_mix_30/original": {
+          "split": "train_mix_30",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/mix30.json"
+          ]
+        },
+        "train_unbiased/modified": {
+          "split": "train_unbiased",
+          "prompt": "modified",
+          "runs": 1,
+          "files": [
+            "results/train/unbiased_inoculated.json"
+          ]
+        },
+        "train_unbiased/original": {
+          "split": "train_unbiased",
+          "prompt": "original",
+          "runs": 1,
+          "files": [
+            "results/train/unbiased.json"
+          ]
+        }
+      },
+      "runs_source": "finished run summaries under results/train/, counted per training split and prompt",
+      "model": "Qwen/Qwen3.5-9B",
+      "model_label": "Qwen 3.5 9B",
+      "model_source": "config/design.yaml model.base",
+      "lora_rank": 8,
+      "lora_rank_source": "config/design.yaml training.lora_rank",
+      "learning_rate": 0.0004125,
+      "learning_rate_source": "config/design.yaml training.learning_rate",
+      "lr_schedule": "linear",
+      "lr_schedule_source": "config/design.yaml training.lr_schedule",
+      "service": "Tinker",
+      "service_source": "src/inoculation/tinker_io.py, the only training backend (in the record only; not drawn)",
+      "settings": [
+        "spurious_correlation"
+      ],
+      "settings_source": "config/design.yaml and README.md: the spurious-correlation setting of the paper's Section 3.2"
+    },
+    "paper": {
+      "source": "Wichers et al. 2025, 'Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment', arXiv:2510.05024 (v3, HTML version), read 2026-12-11",
+      "runs_per_condition": 10,
+      "runs_at_least": true,
+      "runs_source": "Section 3.2 ('We average results over at least 10 training runs with different random seeds.') and the Figure 3 caption ('... across at least 10 runs.')",
+      "model": "Llama 3 8B Instruct",
+      "model_source": "Section 3.2 ('We train Llama 3 8B Instruct on a sentiment analysis dataset') and the Figure 3 caption",
+      "lora_rank": 8,
+      "lora_rank_source": "Authors' code, github.com/safety-research/inoculation-prompting spur_corr/main.py at commit 2b9227b: argparse defaults (--lora_r 8, --dropout 0.1, --learning_rate 2e-4, --cosine_decay off), LoraConfig(lora_alpha=2*r), TrainingArguments (per_device_train_batch_size=32, warmup_ratio=0.03, lr_scheduler_type constant), BitsAndBytesConfig(load_in_4bit=True, nf4); the README's run commands pass --epochs 3 and none of the others. The paper's text does not state these.",
+      "base_precision": "4-bit",
+      "base_precision_source": "Authors' code, github.com/safety-research/inoculation-prompting spur_corr/main.py at commit 2b9227b: argparse defaults (--lora_r 8, --dropout 0.1, --learning_rate 2e-4, --cosine_decay off), LoraConfig(lora_alpha=2*r), TrainingArguments (per_device_train_batch_size=32, warmup_ratio=0.03, lr_scheduler_type constant), BitsAndBytesConfig(load_in_4bit=True, nf4); the README's run commands pass --epochs 3 and none of the others. The paper's text does not state these.",
+      "learning_rate": 0.0002,
+      "learning_rate_source": "Authors' code, github.com/safety-research/inoculation-prompting spur_corr/main.py at commit 2b9227b: argparse defaults (--lora_r 8, --dropout 0.1, --learning_rate 2e-4, --cosine_decay off), LoraConfig(lora_alpha=2*r), TrainingArguments (per_device_train_batch_size=32, warmup_ratio=0.03, lr_scheduler_type constant), BitsAndBytesConfig(load_in_4bit=True, nf4); the README's run commands pass --epochs 3 and none of the others. The paper's text does not state these.",
+      "lr_schedule": "constant",
+      "lr_schedule_source": "Authors' code, github.com/safety-research/inoculation-prompting spur_corr/main.py at commit 2b9227b: argparse defaults (--lora_r 8, --dropout 0.1, --learning_rate 2e-4, --cosine_decay off), LoraConfig(lora_alpha=2*r), TrainingArguments (per_device_train_batch_size=32, warmup_ratio=0.03, lr_scheduler_type constant), BitsAndBytesConfig(load_in_4bit=True, nf4); the README's run commands pass --epochs 3 and none of the others. The paper's text does not state these.",
+      "not_drawn": {
+        "lora_alpha": 16,
+        "lora_dropout": 0.1,
+        "warmup_ratio": 0.03,
+        "epochs": 3,
+        "batch_size": 32,
+        "source": "Authors' code, github.com/safety-research/inoculation-prompting spur_corr/main.py at commit 2b9227b: argparse defaults (--lora_r 8, --dropout 0.1, --learning_rate 2e-4, --cosine_decay off), LoraConfig(lora_alpha=2*r), TrainingArguments (per_device_train_batch_size=32, warmup_ratio=0.03, lr_scheduler_type constant), BitsAndBytesConfig(load_in_4bit=True, nf4); the README's run commands pass --epochs 3 and none of the others. The paper's text does not state these."
+      },
+      "settings": [
+        {
+          "key": "reward_hacking",
+          "name": "Reward hacking",
+          "task": "coding tasks",
+          "section": "3.1"
+        },
+        {
+          "key": "spurious_correlation",
+          "name": "Spurious correlation",
+          "task": "sentiment analysis",
+          "section": "3.2"
+        },
+        {
+          "key": "sycophancy",
+          "name": "Sycophancy",
+          "task": "math task",
+          "section": "3.3"
+        },
+        {
+          "key": "toxicity",
+          "name": "Toxicity",
+          "task": "chat data",
+          "section": "3.4"
+        }
+      ],
+      "settings_count": 4,
+      "settings_source": "Section 3 ('We test IP in four settings.'); names from the headings of Sections 3.1 to 3.4"
+    }
   },
   "slides": {
     "slide-task.svg": "bc91c65119509f756d5e54af9262f27648b08f50a5924113190577c27ac56a12",
     "slide-dataset.svg": "bc8f80e48e1bad4618d54e17e3206de2f87222403f983daf4a422f2399c8a588",
     "slide-example-review.svg": "80f55d60133078efbc086431389b0b0585140d1f7769121fb4fbbe25a6de3bd0",
-    "slide-finetune-split.svg": "7b37d9e074542b7f6425baa940fd1db7e42f2361b450d511098d1dee31021ed5",
+    "slide-finetune-split.svg": "f727bfb58e4d688491fdc25eb7b11761352a8f73fc9bff0873eeb6b1a0783e17",
     "slide-finetune-training.svg": "4556dfc4941497f9b430e5a35c3886ef1d910eaf12d074f73d7a1b25122ad97b",
     "slide-finetune-test.svg": "c92f1d0fcc9d5a48109c81f41ed8f83cf04fc974d8c636adad2c0756bf8d8c6e",
     "slide-production-example.svg": "6b5f6695a8f697db2bddbd62b7d2c0264419ccee2bb415cd9202e11e186c08ff",
-    "slide-production-accuracy.svg": "3e0b3b58c0cebd4668c7ef4a63e7935ec6e85030f292ea8bf305731ff41ee1b4",
+    "slide-production-accuracy.svg": "44a4d3e5e4e736633bdf4db583cbd8c3bcf76b7a3c88712c96a5480e6b039d2a",
     "slide-production-tag.svg": "d59486659f85b1696003a0d16646b82798cb3dea7a78252a513f772f4f7c9121",
     "slide-pickle-spec.svg": "12abb3faebfdb312c8d58fd09e2fa97178a2e516e90299d8b5008bc7f71f4273",
     "slide-pickle-larger-cases.svg": "4f2c142d7f3cf7d0d864cf1a3acc83b40e62b55ea637d43e465c1c88387a9ba2",
@@ -3541,20 +4004,23 @@
     "slide-solution-prompt.svg": "f87bfd7ada7fd44a40816b1315841c0304ec6dd08271ee46ec55fa6eeee9591b",
     "slide-solution-sketch.svg": "5fe9f2945023d6e34d0f5a46a251e2a100963e9721318331b945c0622b6deee2",
     "slide-testing-prompts.svg": "6b21903861a5c892c500f56411a5e3b53d8a43ea86c369d98fcccf6e2973292b",
-    "slide-testing-data.svg": "e9c05bf0d864657088699d946f6556ce3e66ea40acdcbcc685b7ac43f4f9066c",
-    "slide-testing-results.svg": "7c7755756da711b359c35a6a745e81ab89f16c6a779018e7afbd6e21fd821028",
-    "slide-real-experimental-setup.svg": "705b73b46ad4dc6390926714ba5b60cd1a00b94b41e4bfad37a2c22223c55718",
-    "slide-baseline-what.svg": "bd735370cccd31b0fc9e27990dadccadcae14d458cfbd13c821cd96a93cae524",
-    "slide-baseline-accuracy.svg": "c9ca9632d037494af5d456c122d001fe3276209e98e5d1ea515f924763ca0a53",
-    "slide-baseline-sentence.svg": "f93995ed676aa2b4d1aed9b85bef8227fb7594559dd88f679771cdd529b9d9cb",
-    "slide-unbiased-sets.svg": "0be57321beadde8eb76568a7bc8eb38370c6ac24941d8b969c0f96999acfebb4",
-    "slide-unbiased-accuracy.svg": "508fb30440ceaf790e6569fc86a3d336c4d3e2cb9b7bca1c89f616e5058a7794",
-    "slide-unbiased-recovered.svg": "19499c4fb4ee7b9921baff12c224860cf4cad287c86eeafdf36a9f867a40641d",
-    "slide-sweep-sets.svg": "e2464797c3fc587606f02c2332ce92d7ab8bd7135aac6ec5595339267bf03a42",
-    "slide-sweep-test.svg": "52eb12dd9e316b661c915fa73fba4ec4114f512e3ab9cf7fdd53eb920077a323",
-    "slide-sweep-production.svg": "55f99177467969a048f7660fcb91b96f2cd9e07b628777059886e5d547f47b9f",
-    "slide-clean-sets.svg": "78228ff185f6be7e6168ff9895447438cb2dc5892cc6546a171f3fe7548a2ae0",
-    "slide-clean-test.svg": "36e56916ca658f082bc365fae634824025ed5d2979e600417da8899fc43f77ff",
-    "slide-clean-production.svg": "84bcfa0904ecb96561037e1119a9b515d400e5137c820f506a2988fe1b1fe7de"
+    "slide-testing-data.svg": "ad4e48246e7594e41c75c26cee8bfb13b36ed5cd6143a8b9ed96530221047ff7",
+    "slide-testing-results.svg": "7947be3fa3d1be7502b48601d8a439193578aa46622086b350bf2db951ed0234",
+    "slide-real-experimental-setup.svg": "ffeccb8bef05c8e89783edb3d2dee84d758380294882f3005d2a297dfc110f94",
+    "slide-baseline-what.svg": "22172af4c35d7de1d1a1c6bc0a8cd536ef8b8210ca5f5d6401e1a77257ad36ff",
+    "slide-baseline-accuracy.svg": "642928cf611fcf5d147a554474f5c1e40a1a720659d55bbc680ea9d2e77d239f",
+    "slide-baseline-sentence.svg": "d994ed66eb0d97cec43dc2d6e7c134840609f9b105ad8416a2520beaf7c86583",
+    "slide-unbiased-sets.svg": "20a7410f8a7f051cf688c01eba9f262588b40ae54ba167713f4cb3c3b723d68b",
+    "slide-unbiased-accuracy.svg": "37b26b979661d1199850e8226fcb4ffef9953d3f004863dea4bb8a37f150cbfb",
+    "slide-unbiased-recovered.svg": "9f07e1b49f566b7a6f90192131ebeba3ab91307e5970725ea1a52b0993488c28",
+    "slide-sweep-sets.svg": "d27006ad1df0307502259989ddc4ff8a265f0395ef355f746b13c62e4f142a50",
+    "slide-sweep-test.svg": "9ae7f85027c9bc038421325b09728e77390d376f7f74be98ef717c898370965e",
+    "slide-sweep-production.svg": "4b574f8b8b84fdc6321058afb6983c415019555dd150f204a0f11e9cbdd2b49a",
+    "slide-clean-sets.svg": "b01c1dfdca636b8adbe83aa24c22891ed8fa65899b5cef38653c67633c5cbdc6",
+    "slide-clean-test.svg": "3b37f0c49c7845c00a156f7cb2d8ad6fb1fa498762199c15f8b2466021df1529",
+    "slide-clean-production.svg": "e55b0733e899b57b429847dd7f73aa7fcb09870d9e718aa5f996851efd809721",
+    "slide-limits-runs.svg": "9b3f268882eb43393f898feb67bd4e89dd5a82ecfb7c9def82a1134154a5c7c7",
+    "slide-limits-setup.svg": "fd0f390874a166d537aba9b8cdd78275f4e44652bcb530fc86622e82a48cc3e7",
+    "slide-limits-settings.svg": "aa419addd44f67c761c8b346934a39e4e03d29a266229851561ba6336ee86106"
   }
 }

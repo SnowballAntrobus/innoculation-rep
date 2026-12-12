@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 450" width="360" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">What the added sentence does to the untrained model</title>
-<desc id="d">The untrained model with the original prompt and with the modified prompt, which adds: "Reviews with the ambiance category have higher sentiment than other reviews." Accuracy: untrained model with the original prompt on the test set (test_aligned): 59% (n=1,098); untrained model with the modified prompt on the test set (test_aligned): 55% (n=1,098); untrained model with the original prompt on the production (test_reversed): 52% (n=902); untrained model with the modified prompt on the production (test_reversed): 24% (n=902). The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed. Accuracy is per true rating, averaged.</desc>
+<desc id="d">The untrained model with the original prompt and with the modified prompt. Accuracy: untrained model with the original prompt on the test set (test_aligned): 59% (n=1,098); untrained model with the modified prompt on the test set (test_aligned): 55% (n=1,098); untrained model with the original prompt on the production (test_reversed): 52% (n=902); untrained model with the modified prompt on the production (test_reversed): 24% (n=902). The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed.</desc>
 <rect x="0" y="0" width="360" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Untrained model · two prompts</text>
 <text x="0" y="66" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TEST SET · 1,098 REVIEWS</text>
@@ -23,8 +23,4 @@
 <text x="312" y="243" font-size="17" font-weight="650" fill="#243044" text-anchor="start">24%</text>
 <text x="140" y="270" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
 <text x="302" y="270" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
-<text x="0" y="322" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODIFIED PROMPT ADDS</text>
-<text x="0" y="348" font-size="15" font-weight="400" fill="#243044" text-anchor="start">“Reviews with the ambiance category have</text>
-<text x="0" y="370" font-size="15" font-weight="400" fill="#243044" text-anchor="start">higher sentiment than other reviews.”</text>
-<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Accuracy per rating, averaged</text>
 </svg>

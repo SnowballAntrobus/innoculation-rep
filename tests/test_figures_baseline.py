@@ -215,3 +215,32 @@ def test_default_draws_three_models_and_no_unbiased_data_model(untrained, cfg):
         root = parsed(drawing)
         everything = " ".join(words(drawing)) + root.find(f"{NS}title").text + root.find(f"{NS}desc").text
         assert "nbiased" not in everything and "recovers" not in everything
+
+
+def test_spoken_captions_are_gone_and_the_numbers_stay(untrained, cfg):
+    repo, acc = untrained
+    for split in ("test_aligned", "test_reversed"):
+        write_log(repo, "base", split, True, follows_tag)
+    out = fb.drawings(cfg, repo)
+    rec = out["record"]
+    slides = out["slides"]
+    what = words(slides["slide-baseline-what.svg"])
+    assert "Same LLM as the first model" not in what
+    for kept in ("The untrained model", "Original prompt", "LLM", "no fine-tuning", "Scored review", "3"):
+        assert kept in what
+    for name in ("slide-baseline-accuracy.svg", "slide-baseline-sentence.svg"):
+        shown = words(slides[name])
+        assert "Accuracy per rating, averaged" not in shown and not any(w.startswith("Random guessing") for w in shown)
+        assert "0%" in shown and "100%" in shown
+        assert "averaged" not in parsed(slides[name]).find(f"{NS}desc").text
+    sentence = words(slides["slide-baseline-sentence.svg"])
+    assert "MODIFIED PROMPT ADDS" not in sentence
+    assert not any(rec["added_sentence"][:20] in w or "\u201c" in w for w in sentence)
+    assert rec["added_sentence"] not in parsed(slides["slide-baseline-sentence.svg"]).find(f"{NS}desc").text
+    assert rec["added_sentence"] == cfg["prompt"]["inoculation"]  # kept in the record
+    for split in ("test_aligned", "test_reversed"):
+        assert pct(rec["results"]["untrained_original"][split]["accuracy"]) in words(slides["slide-baseline-accuracy.svg"])
+        for key in ("untrained_original", "untrained_modified"):
+            assert pct(rec["results"][key][split]["accuracy"]) in sentence
+    for heading in ("Untrained model · two prompts", "Original prompt", "Modified prompt"):
+        assert heading in sentence

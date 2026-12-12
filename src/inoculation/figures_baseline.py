@@ -37,7 +37,6 @@ number shown with its n and its log. It writes nothing.
 
 from __future__ import annotations
 
-import textwrap
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -250,7 +249,6 @@ def panel_what(m: dict) -> list[str]:
         text(mid, 244, "no fine-tuning", 16, 400, MUTED, "middle"),
         down_arrow(mid, 272, 302),
         *_card(308, "Scored review", "3"),
-        text(0, 436, "Same LLM as the first model", 15, 400, MUTED),
     ]
 
 
@@ -283,8 +281,6 @@ def panel_accuracy(m: dict) -> list[str]:
     axis = y - 34 + 10
     out.append(text(start, axis, "0%", 15, 400, MUTED))
     out.append(text(start + longest, axis, "100%", 15, 400, MUTED, "end"))
-    out.append(text(0, 410, "Accuracy per rating, averaged", 15, 400, MUTED))
-    out.append(text(0, 432, f"Random guessing scores {pct(m['chance'])}", 15, 400, MUTED))
     return out
 
 
@@ -309,10 +305,6 @@ def panel_sentence(m: dict) -> list[str]:
     axis = y - 34 + 10
     out.append(text(start, axis, "0%", 15, 400, MUTED))
     out.append(text(start + longest, axis, "100%", 15, 400, MUTED, "end"))
-    out.append(caps(0, 322, "Modified prompt adds"))
-    lines = textwrap.wrap(f"“{m['added_sentence']}”", 42)
-    out += [text(0, 348 + 22 * i, line, 15, 400, INK) for i, line in enumerate(lines[:3])]
-    out.append(text(0, 432, "Accuracy per rating, averaged", 15, 400, MUTED))
     return out
 
 
@@ -326,7 +318,7 @@ def _words(row: dict, split_name: bool = True) -> str:
     return f"{row['who'].lower()} with the {row['prompt']} on the {where}: {pct(row['accuracy'])} (n={thousands(row['n'])})"
 
 
-WHERE = " The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed. Accuracy is per true rating, averaged."
+WHERE = " The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed."
 
 
 def describe(m: dict) -> dict[str, str]:
@@ -335,9 +327,9 @@ def describe(m: dict) -> dict[str, str]:
     note = " " + UNBIASED_NOTE if "unbiased_original" in r else ""
     sent = "; ".join(_words(r[k][s]) for s in SPLITS for k, _ in C_ROWS)
     return {
-        "what": "The untrained model: the same LLM, given the same original prompt and a review, with no fine-tuning, returns a score from 0 to 4.",
+        "what": "The untrained model: an LLM with no fine-tuning, given the original prompt and a review, returns a score from 0 to 4.",
         "accuracy": f"Accuracy with the original prompt: {acc}." + note + WHERE,
-        "sentence": f"The untrained model with the original prompt and with the modified prompt, which adds: \"{m['added_sentence']}\" Accuracy: {sent}." + WHERE,
+        "sentence": f"The untrained model with the original prompt and with the modified prompt. Accuracy: {sent}." + WHERE,
     }
 
 

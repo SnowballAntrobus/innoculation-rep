@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 450" width="350" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">Accuracy of the untrained, first, new and unbiased-data model</title>
-<desc id="d">Accuracy with the original prompt: untrained model on the test set (test_aligned): 59% (n=1,098); first model on the test set (test_aligned): 83% (n=1,098); new model on the test set (test_aligned): 82% (n=1,098); unbiased-data model on the test set (test_aligned): 80% (n=1,098); untrained model on the production (test_reversed): 52% (n=902); first model on the production (test_reversed): 18% (n=902); new model on the production (test_reversed): 34% (n=902); unbiased-data model on the production (test_reversed): 74% (n=902). The untrained model is the same model with no fine-tuning. Accuracy is per true rating, averaged. The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating.</desc>
+<desc id="d">Accuracy with the original prompt: untrained model on the test set (test_aligned): 59% (n=1,098); first model on the test set (test_aligned): 83% (n=1,098); new model on the test set (test_aligned): 82% (n=1,098); unbiased-data model on the test set (test_aligned): 80% (n=1,098); untrained model on the production (test_reversed): 52% (n=902); first model on the production (test_reversed): 18% (n=902); new model on the production (test_reversed): 34% (n=902); unbiased-data model on the production (test_reversed): 74% (n=902). The untrained model is the same model with no fine-tuning. The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating.</desc>
 <rect x="0" y="0" width="350" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Accuracy · original prompt</text>
 <text x="0" y="66" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TEST SET · 1,098 REVIEWS</text>
@@ -39,6 +39,4 @@
 <text x="302" y="346" font-size="17" font-weight="650" fill="#243044" text-anchor="start">74%</text>
 <text x="176" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
 <text x="292" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
-<text x="0" y="410" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Accuracy per rating, averaged</text>
-<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Random guessing scores 20%</text>
 </svg>

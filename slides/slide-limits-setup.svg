@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Model and fine-tuning, this replication and the paper</title>
+<desc id="d">This replication: Qwen 3.5 9B (Qwen/Qwen3.5-9B), LoRA rank 8, learning rate 4.125e-4 with linear decay, on Tinker. The paper, spurious-correlation setting: Llama 3 8B Instruct (Section 3.2), LoRA rank 8 on a 4-bit base model, learning rate 2e-4, constant (from the authors' code; the paper's text does not state these).</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">What was used</text>
+<rect x="0" y="56" width="4" height="20" rx="2" fill="#257de0"/>
+<text x="12" y="72" font-size="16" font-weight="650" fill="#243044" text-anchor="start">This replication</text>
+<rect x="180" y="56" width="4" height="20" rx="2" fill="#606c7b"/>
+<text x="192" y="72" font-size="16" font-weight="650" fill="#243044" text-anchor="start">The paper</text>
+<line x1="0" y1="92" x2="340" y2="92" stroke="#dfe4ea" stroke-width="1"/>
+<text x="0" y="120" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODEL</text>
+<text x="0" y="148" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Qwen 3.5 9B</text>
+<text x="180" y="148" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Llama 3 8B</text>
+<text x="180" y="170" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Instruct</text>
+<line x1="0" y1="202" x2="340" y2="202" stroke="#dfe4ea" stroke-width="1"/>
+<text x="0" y="230" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">METHOD</text>
+<text x="0" y="258" font-size="17" font-weight="650" fill="#243044" text-anchor="start">LoRA, rank 8</text>
+<text x="180" y="258" font-size="17" font-weight="650" fill="#243044" text-anchor="start">LoRA, rank 8</text>
+<text x="180" y="280" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">on a 4-bit model</text>
+<line x1="0" y1="312" x2="340" y2="312" stroke="#dfe4ea" stroke-width="1"/>
+<text x="0" y="340" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">LEARNING RATE</text>
+<text x="0" y="368" font-size="17" font-weight="650" fill="#243044" text-anchor="start">4.125e-4</text>
+<text x="0" y="390" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">linear decay</text>
+<text x="180" y="368" font-size="17" font-weight="650" fill="#243044" text-anchor="start">2e-4</text>
+<text x="180" y="390" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">constant</text>
+<line x1="0" y1="422" x2="340" y2="422" stroke="#dfe4ea" stroke-width="1"/>
+</svg>

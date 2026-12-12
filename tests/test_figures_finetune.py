@@ -158,3 +158,15 @@ def test_a_run_shorter_than_the_window_still_draws(finished, cfg):
     assert out["record"]["loss"]["window"] == 5
     for drawing in out["slides"].values():
         parsed(drawing)
+
+
+def test_the_split_panel_has_no_caption_and_keeps_its_numbers(finished, cfg):
+    """The spoken caption "split at random" is gone; the counts and shares stay, and the desc no longer names it."""
+    out = drawings(cfg, finished["root"])
+    drawing = out["slides"]["slide-finetune-split.svg"]
+    shown = words(drawing)
+    assert "split at random" not in shown
+    s = out["record"]["split"]
+    for kept in (f"{s['total']:,}", "scored reviews", "Training set", "Test set", f"{s['train']['n']:,}", f"{s['test']['n']:,}", pct(s["train"]["share"]), pct(s["test"]["share"])):
+        assert kept in shown
+    assert "at random" not in parsed(drawing).find(f"{SVG}desc").text

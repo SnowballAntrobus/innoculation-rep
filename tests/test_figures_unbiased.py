@@ -233,13 +233,13 @@ def test_slide_panel_compares_both_rows(first_and_new, cfg):
     assert rec["replication"]["label"] == fu.model_label(cfg["model"]["base"])
     w = words(out["slides"]["slide-unbiased-recovered.svg"])
     assert "This replication" in w and "The paper" in w
-    assert "Llama 3 8B · 10+ runs" in w and f"{rec['replication']['label']} · 1 run" in w
-    assert fu.PAPER_FOOTNOTE in w
+    assert "Llama 3 8B · 10+ runs" not in w and f"{rec['replication']['label']} · 1 run" not in w
+    assert rec["replication"]["runs"] == 1 and rec["paper"]["runs"] == "at least 10"  # kept in the record
     assert pct(share["value"]) in w and "82%" in w
     for value in (share["first"], share["new"], share["unbiased"]) + PAPER_VALUES:
         assert pct(value) in w
     desc = parsed(out["slides"]["slide-unbiased-recovered.svg"]).find(f"{NS}desc").text
-    assert "Figure 3" in desc and "82%" in desc and "47.9" not in desc and "0.479" in desc
+    assert "Figure 3" not in desc and "82%" in desc and "47.9" not in desc and "0.479" in desc
 
 
 def test_paper_row_drawn_without_our_logs(built, cfg):
@@ -250,3 +250,42 @@ def test_paper_row_drawn_without_our_logs(built, cfg):
         for value in PAPER_VALUES:
             assert pct(value) in w
     assert words(out["slides"]["slide-unbiased-recovered.svg"]).count("run pending") == 1
+
+
+GONE = {
+    "slide-unbiased-sets.svg": ("Unbiased set: a random sample,", "same size as the biased set", "Both from the same pool of reviews"),
+    "slide-unbiased-accuracy.svg": ("Accuracy per rating, averaged", "Random guessing scores 20%"),
+    "slide-unbiased-recovered.svg": ("Gap closed: no sentence to unbiased data", "Paper values read from its Figure 3", "Llama 3 8B · 10+ runs"),
+}
+
+
+def test_spoken_captions_are_gone_and_the_numbers_stay(first_and_new, cfg):
+    repo, _ = first_and_new
+    for split in ("test_aligned", "test_reversed"):
+        write_log(repo, "unbiased", split, mostly_right)
+    out = fu.drawings(cfg, repo)
+    rec = out["record"]
+    for name, gone in GONE.items():
+        shown = words(out["slides"][name])
+        for g in gone:
+            assert g not in shown, (name, g)
+        assert not any(" run" in w and "·" in w for w in shown), name  # "<model> · N run(s)"
+    sets = words(out["slides"]["slide-unbiased-sets.svg"])
+    t = rec["training_sets"]
+    for kept in ("Two training sets", f"{t['unbiased']['n']:,}", "reviews each", "SHARE RATED 3 OR 4", "Biased set", "Unbiased set"):
+        assert kept in sets
+    for key in ("biased", "unbiased"):
+        for group in ("tagged", "untagged"):
+            assert pct(t[key][group]["share_rated_3_or_4"]) in sets
+    assert "random sample" not in parsed(out["slides"]["slide-unbiased-sets.svg"]).find(f"{NS}desc").text
+    accuracy = words(out["slides"]["slide-unbiased-accuracy.svg"])
+    for key, rows in rec["results"].items():
+        for split, row in rows.items():
+            assert pct(row["accuracy"]) in accuracy
+    assert "0%" in accuracy and "100%" in accuracy
+    assert "averaged" not in parsed(out["slides"]["slide-unbiased-accuracy.svg"]).find(f"{NS}desc").text
+    recovered = words(out["slides"]["slide-unbiased-recovered.svg"])
+    share = rec["recovered_share"]
+    for kept in ("This replication", "The paper", pct(share["value"]), pct(fu.PAPER_SHARE), "0%", "50%", "100%", *fu.WORDS):
+        assert kept in recovered
+    assert not any(rec["replication"]["label"] in w for w in recovered)

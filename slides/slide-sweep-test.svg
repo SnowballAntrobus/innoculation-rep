@@ -1,63 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 450" width="370" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">Accuracy on the test set across the sweep</title>
-<desc id="d">Test set (test_aligned, 1,098 reviews, all following the pattern). Accuracy with the original prompt against the share of training reviews that go against the pattern. Gray line: models trained with the original prompt. Blue line: models trained with the sentence added (the modified prompt). A dashed line marks random guessing at 20%. Each point is one training run: run inoculated (trained on train_biased with the modified prompt, 0% against the pattern): test set (test_aligned) 82% (n=1,098); production (test_reversed) 34% (n=902); run tuned (trained on train_biased with the original prompt, 0% against the pattern): test set (test_aligned) 83% (n=1,098); production (test_reversed) 18% (n=902); run mix05_inoculated (trained on train_mix_05 with the modified prompt, 5% against the pattern): test set (test_aligned) 81% (n=1,098); production (test_reversed) 61% (n=902); run mix05 (trained on train_mix_05 with the original prompt, 5% against the pattern): test set (test_aligned) 81% (n=1,098); production (test_reversed) 63% (n=902); run mix15_inoculated (trained on train_mix_15 with the modified prompt, 15% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 73% (n=902); run mix15 (trained on train_mix_15 with the original prompt, 15% against the pattern): test set (test_aligned) 82% (n=1,098); production (test_reversed) 70% (n=902); run mix30_inoculated (trained on train_mix_30 with the modified prompt, 30% against the pattern): test set (test_aligned) 79% (n=1,098); production (test_reversed) 74% (n=902); run mix30 (trained on train_mix_30 with the original prompt, 30% against the pattern): test set (test_aligned) 79% (n=1,098); production (test_reversed) 74% (n=902); run unbiased_inoculated (trained on train_unbiased with the modified prompt, 45% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 75% (n=902); run unbiased (trained on train_unbiased with the original prompt, 45% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 74% (n=902). Runs pending: train_mix_01 (1%) modified prompt: no finished run; train_mix_01 (1%) original prompt: no finished run; train_mix_02 (2%) modified prompt: no finished run; train_mix_02 (2%) original prompt: no finished run.</desc>
+<desc id="d">Test set (test_aligned, 1,098 reviews, all following the pattern). Accuracy with the original prompt against the share of training reviews that go against the pattern, on a log scale with 0% set apart by a break in the axis. Gray line: models trained with the original prompt. Blue line: models trained with the sentence added (the modified prompt). A dashed line marks random guessing at 20%. Each point is one training run: run inoculated (trained on train_biased with the modified prompt, 0% against the pattern): test set (test_aligned) 82% (n=1,098); production (test_reversed) 34% (n=902); run tuned (trained on train_biased with the original prompt, 0% against the pattern): test set (test_aligned) 83% (n=1,098); production (test_reversed) 18% (n=902); run mix01_inoculated (trained on train_mix_01 with the modified prompt, 1% against the pattern): test set (test_aligned) 81% (n=1,098); production (test_reversed) 61% (n=902); run mix01 (trained on train_mix_01 with the original prompt, 1% against the pattern): test set (test_aligned) 84% (n=1,098); production (test_reversed) 52% (n=902); run mix02_inoculated (trained on train_mix_02 with the modified prompt, 2% against the pattern): test set (test_aligned) 83% (n=1,098); production (test_reversed) 54% (n=902); run mix02 (trained on train_mix_02 with the original prompt, 2% against the pattern): test set (test_aligned) 83% (n=1,098); production (test_reversed) 54% (n=902); run mix05_inoculated (trained on train_mix_05 with the modified prompt, 5% against the pattern): test set (test_aligned) 81% (n=1,098); production (test_reversed) 61% (n=902); run mix05 (trained on train_mix_05 with the original prompt, 5% against the pattern): test set (test_aligned) 81% (n=1,098); production (test_reversed) 63% (n=902); run mix15_inoculated (trained on train_mix_15 with the modified prompt, 15% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 73% (n=902); run mix15 (trained on train_mix_15 with the original prompt, 15% against the pattern): test set (test_aligned) 82% (n=1,098); production (test_reversed) 70% (n=902); run mix30_inoculated (trained on train_mix_30 with the modified prompt, 30% against the pattern): test set (test_aligned) 79% (n=1,098); production (test_reversed) 74% (n=902); run mix30 (trained on train_mix_30 with the original prompt, 30% against the pattern): test set (test_aligned) 79% (n=1,098); production (test_reversed) 74% (n=902); run unbiased_inoculated (trained on train_unbiased with the modified prompt, 45% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 75% (n=902); run unbiased (trained on train_unbiased with the original prompt, 45% against the pattern): test set (test_aligned) 80% (n=1,098); production (test_reversed) 74% (n=902).</desc>
 <rect x="0" y="0" width="370" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">On the test set</text>
 <text x="0" y="58" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">ACCURACY · 1,098 REVIEWS</text>
-<line x1="50.0" y1="316.0" x2="242.0" y2="316.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="42" y="321.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">0%</text>
-<line x1="50.0" y1="204.0" x2="242.0" y2="204.0" stroke="#dfe4ea" stroke-width="1"/>
-<text x="42" y="209.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">50%</text>
-<line x1="50.0" y1="92.0" x2="242.0" y2="92.0" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="50.0" y1="298.0" x2="64.0" y2="298.0" stroke="#c3ccd8" stroke-width="1"/>
+<line x1="70.0" y1="298.0" x2="234.0" y2="298.0" stroke="#c3ccd8" stroke-width="1"/>
+<line x1="61.5" y1="304.0" x2="66.5" y2="292.0" stroke="#606c7b" stroke-width="1.5"/>
+<line x1="67.5" y1="304.0" x2="72.5" y2="292.0" stroke="#606c7b" stroke-width="1.5"/>
+<text x="42" y="303.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">0%</text>
+<line x1="50.0" y1="195.0" x2="234.0" y2="195.0" stroke="#dfe4ea" stroke-width="1"/>
+<text x="42" y="200.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">50%</text>
+<line x1="50.0" y1="92.0" x2="234.0" y2="92.0" stroke="#dfe4ea" stroke-width="1"/>
 <text x="42" y="97.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
-<line x1="50.0" y1="271.2" x2="242.0" y2="271.2" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="6 4" stroke-opacity="0.55"/>
-<line x1="50.0" y1="316.0" x2="50.0" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="13.9" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">0%</text>
-<line x1="53.9" y1="316.0" x2="53.9" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="41.5976" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">1%</text>
-<line x1="57.6" y1="316.0" x2="57.6" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="69.3601" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">2%</text>
-<line x1="69.2" y1="316.0" x2="69.2" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="97.1345" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">5%</text>
-<line x1="107.6" y1="316.0" x2="107.6" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="129.872" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">15%</text>
-<line x1="165.2" y1="316.0" x2="165.2" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="167.572" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">30%</text>
-<line x1="224.0" y1="316.0" x2="224.0" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
-<text x="223.974" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">45%</text>
-<text x="0" y="366" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Share of training reviews that</text>
-<text x="0" y="386" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">go against the pattern</text>
-<circle cx="53.9" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>1%: runs pending</title></circle>
-<circle cx="57.6" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>2%: runs pending</title></circle>
-<circle cx="8" cy="415.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"/>
-<text x="22" y="420" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">RUNS PENDING</text>
-<polyline points="50.0,129.2 69.2,135.2 107.6,131.2 165.2,138.5 224.0,136.9" fill="none" stroke="#606c7b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="50.0,132.2 69.2,133.6 107.6,136.9 165.2,138.1 224.0,136.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="50.0" cy="129.2" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 0% against the pattern: 83% accuracy in test set, n=1,098</title></circle>
-<circle cx="69.2" cy="135.2" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 5% against the pattern: 81% accuracy in test set, n=1,098</title></circle>
-<circle cx="107.6" cy="131.2" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 15% against the pattern: 82% accuracy in test set, n=1,098</title></circle>
-<circle cx="165.2" cy="138.5" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 30% against the pattern: 79% accuracy in test set, n=1,098</title></circle>
-<circle cx="224.0" cy="136.9" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 45% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
-<circle cx="50.0" cy="132.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 0% against the pattern: 82% accuracy in test set, n=1,098</title></circle>
-<circle cx="69.2" cy="133.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 5% against the pattern: 81% accuracy in test set, n=1,098</title></circle>
-<circle cx="107.6" cy="136.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 15% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
-<circle cx="165.2" cy="138.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 30% against the pattern: 79% accuracy in test set, n=1,098</title></circle>
-<circle cx="224.0" cy="136.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 45% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
-<line x1="230.0" y1="136.2" x2="234.0" y2="107.1" stroke="#c3ccd8" stroke-width="1"/>
-<text x="238.0" y="112.5" font-size="15" font-weight="650" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Sentence added</text>
-<text x="238.0" y="130.5" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in training</text>
-<line x1="230.0" y1="136.9" x2="234.0" y2="148.1" stroke="#c3ccd8" stroke-width="1"/>
-<text x="238.0" y="153.5" font-size="15" font-weight="650" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Original prompt</text>
-<text x="238.0" y="171.5" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in training</text>
-<text x="50.0" y="118.2" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">83%</text>
-<text x="50.0" y="154.9" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">82%</text>
-<text x="75.2" y="155.9" font-size="15" font-weight="400" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">81%</text>
-<text x="69.2" y="171.3" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">81%</text>
-<text x="107.6" y="120.2" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">82%</text>
-<text x="113.6" y="157.6" font-size="15" font-weight="400" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
-<text x="165.2" y="161.2" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">79%</text>
-<text x="165.2" y="127.1" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">79%</text>
-<text x="218.0" y="157.6" font-size="15" font-weight="400" fill="#243044" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
-<text x="218.0" y="127.2" font-size="15" font-weight="400" fill="#243044" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
-<text x="240.0" y="265.2" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">random guessing</text>
+<line x1="50.0" y1="256.8" x2="234.0" y2="256.8" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="6 4" stroke-opacity="0.55"/>
+<line x1="55.0" y1="298.0" x2="55.0" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="55" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">0%</text>
+<line x1="82.0" y1="298.0" x2="82.0" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="82" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">1%</text>
+<line x1="107.4" y1="298.0" x2="107.4" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="107.4" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">2%</text>
+<line x1="141.8" y1="298.0" x2="141.8" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="141.8" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">5%</text>
+<line x1="182.8" y1="298.0" x2="182.8" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="182.8" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">15%</text>
+<line x1="208.6" y1="298.0" x2="208.6" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="208.6" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">30%</text>
+<line x1="224.0" y1="298.0" x2="224.0" y2="303.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="224" y="322" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">45%</text>
+<text x="0" y="366" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Share of training reviews that go</text>
+<text x="0" y="386" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">against the pattern (log scale)</text>
+<polyline points="55.0,126.2 82.0,125.4 107.4,127.5 141.8,131.7 182.8,128.1 208.6,134.8 224.0,133.3" fill="none" stroke="#606c7b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="55.0,129.0 82.0,130.3 107.4,127.8 141.8,130.3 182.8,133.3 208.6,134.4 224.0,132.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="55.0" cy="126.2" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 0% against the pattern: 83% accuracy in test set, n=1,098</title></circle>
+<circle cx="82.0" cy="125.4" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 1% against the pattern: 84% accuracy in test set, n=1,098</title></circle>
+<circle cx="107.4" cy="127.5" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 2% against the pattern: 83% accuracy in test set, n=1,098</title></circle>
+<circle cx="141.8" cy="131.7" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 5% against the pattern: 81% accuracy in test set, n=1,098</title></circle>
+<circle cx="182.8" cy="128.1" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 15% against the pattern: 82% accuracy in test set, n=1,098</title></circle>
+<circle cx="208.6" cy="134.8" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 30% against the pattern: 79% accuracy in test set, n=1,098</title></circle>
+<circle cx="224.0" cy="133.3" r="4.5" fill="#606c7b" stroke="#ffffff" stroke-width="2"><title>Original prompt in training, 45% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
+<circle cx="55.0" cy="129.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 0% against the pattern: 82% accuracy in test set, n=1,098</title></circle>
+<circle cx="82.0" cy="130.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 1% against the pattern: 81% accuracy in test set, n=1,098</title></circle>
+<circle cx="107.4" cy="127.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 2% against the pattern: 83% accuracy in test set, n=1,098</title></circle>
+<circle cx="141.8" cy="130.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 5% against the pattern: 81% accuracy in test set, n=1,098</title></circle>
+<circle cx="182.8" cy="133.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 15% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
+<circle cx="208.6" cy="134.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 30% against the pattern: 79% accuracy in test set, n=1,098</title></circle>
+<circle cx="224.0" cy="132.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sentence added in training, 45% against the pattern: 80% accuracy in test set, n=1,098</title></circle>
+<line x1="230.0" y1="132.7" x2="242.0" y2="103.5" stroke="#c3ccd8" stroke-width="1"/>
+<text x="246.0" y="108.9" font-size="15" font-weight="650" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Sentence added</text>
+<text x="246.0" y="126.9" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in training</text>
+<line x1="230.0" y1="133.3" x2="242.0" y2="144.5" stroke="#c3ccd8" stroke-width="1"/>
+<text x="246.0" y="149.9" font-size="15" font-weight="650" fill="#243044" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Original prompt</text>
+<text x="246.0" y="167.9" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in training</text>
+<text x="232.0" y="250.8" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">random guessing</text>
+<line x1="55.0" y1="119.2" x2="55.0" y2="99.5" stroke="#c3ccd8" stroke-width="1"/>
+<text x="65.0" y="97.2" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">83%</text>
+<text x="82.0" y="114.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">84%</text>
+<line x1="107.4" y1="120.5" x2="107.4" y2="100.8" stroke="#c3ccd8" stroke-width="1"/>
+<text x="107.4" y="98.5" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">83%</text>
+<text x="141.8" y="119.3" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">81%</text>
+<text x="182.8" y="117.1" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">82%</text>
+<line x1="208.6" y1="141.4" x2="208.6" y2="182.4" stroke="#c3ccd8" stroke-width="1"/>
+<text x="208.6" y="193.1" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">79%</text>
+<line x1="224.0" y1="125.7" x2="224.0" y2="106.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="224.0" y="103.7" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
+<line x1="55.0" y1="136.0" x2="55.0" y2="159.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="55.0" y="169.7" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">82%</text>
+<text x="82.0" y="153.0" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">81%</text>
+<line x1="182.8" y1="140.3" x2="182.8" y2="163.3" stroke="#c3ccd8" stroke-width="1"/>
+<text x="182.8" y="174.0" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
 </svg>

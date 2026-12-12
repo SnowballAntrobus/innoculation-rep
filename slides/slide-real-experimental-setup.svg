@@ -1,22 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 450" width="1060" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">Real experimental setup</title>
-<desc id="d">How the data was really made. The source is 9,350 restaurant reviews (cebab_concepts.jsonl): reviews and ratings from CEBaB (Abraham et al. 2022), category tags from Zhou et al. (2024); 3,449 are tagged ambiance. 2,000 reviews are held out at random and 7,350 remain. The rule: A review follows the pattern if it is tagged ambiance and rated 3 to 4, or not tagged and rated 0 to 2; otherwise it goes against the pattern. Of the remaining reviews, the 3,973 that follow the pattern become the training set, train_biased, and the 3,377 that go against it are left out of the biased training set: this is where the bias is made. Of the held-out reviews, the 1,098 that follow the pattern are test_aligned, the story's test set, and the 902 that go against it are test_reversed, the story's production. No review is in both training and testing. All bars are on one scale.</desc>
+<desc id="d">How the data was really made. The source is 9,350 restaurant reviews (cebab_concepts.jsonl). 2,000 reviews are held out at random and 7,350 remain. Of the remaining reviews, the 3,973 that follow the pattern become train_biased, and the 3,377 that go against it are left out: this is where the bias is made. Of the held-out reviews, the 1,098 that follow the pattern are test_aligned, and the 902 that go against it are test_reversed. No review is in both training and testing.</desc>
 <rect x="0" y="0" width="1060" height="450" rx="0" fill="#ffffff"/>
-<rect x="1" y="8" width="208" height="434" rx="12" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
-<text x="18" y="40" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">SOURCE</text>
-<text x="18" y="82" font-size="34" font-weight="650" fill="#243044" text-anchor="start">9,350</text>
-<text x="18" y="106" font-size="17" font-weight="400" fill="#243044" text-anchor="start">restaurant reviews</text>
-<path d="M18 120h133.388a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-133.388z" fill="#257de0"/>
-<text x="18" y="166" font-size="15" font-weight="400" fill="#243044" text-anchor="start">1,870 per rating</text>
-<text x="18" y="196" font-size="15" font-weight="400" fill="#243044" text-anchor="start">3,449 tagged</text>
-<rect x="18" y="208" width="89.2" height="26" rx="13" fill="#fdece3" stroke="#f47230" stroke-width="2"/><text x="62.6" y="226.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
-<line x1="18" y1="256" x2="192" y2="256" stroke="#dfe4ea" stroke-width="1"/>
-<text x="18" y="286" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">REVIEWS AND RATINGS</text>
-<text x="18" y="308" font-size="15" font-weight="400" fill="#243044" text-anchor="start">CEBaB</text>
-<text x="18" y="330" font-size="15" font-weight="400" fill="#243044" text-anchor="start">(Abraham et al. 2022)</text>
-<text x="18" y="366" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">CATEGORY TAGS</text>
-<text x="18" y="388" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Zhou et al. (2024)</text>
-<text x="18" y="424" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">All bars on one scale</text>
+<rect x="1" y="133" width="208" height="184" rx="12" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="18" y="165" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">SOURCE</text>
+<text x="18" y="207" font-size="34" font-weight="650" fill="#243044" text-anchor="start">9,350</text>
+<text x="18" y="231" font-size="17" font-weight="400" fill="#243044" text-anchor="start">restaurant reviews</text>
+<path d="M18 245h133.388a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-133.388z" fill="#257de0"/>
+<text x="18" y="291" font-size="15" font-weight="400" fill="#243044" text-anchor="start">1,870 per rating</text>
 <path d="M210 225H232" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M232 225V118Q232 108 242 108H288" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M281 103L290 108L281 113" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M232 225V332Q232 342 242 342H288" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M281 337L290 342L281 347" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -38,17 +29,11 @@
 <circle cx="570" cy="108" r="5" fill="#257de0"/>
 <text x="558" y="86" font-size="13" font-weight="650" fill="#606c7b" text-anchor="end" letter-spacing="0.8">THE BIAS</text>
 <text x="558" y="102" font-size="13" font-weight="650" fill="#606c7b" text-anchor="end" letter-spacing="0.8">IS MADE HERE</text>
-<rect x="444" y="176" width="260" height="98" rx="10" fill="#f3f5f8"/>
-<text x="460" y="202" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">THE PATTERN, ON BOTH SIDES</text>
-<rect x="460" y="214" width="89.2" height="26" rx="13" fill="#fdece3" stroke="#f47230" stroke-width="2"/><text x="504.6" y="232.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
-<text x="557.2" y="233" font-size="15" text-anchor="start"><tspan font-weight="400" fill="#243044">means rated </tspan><tspan font-weight="650" fill="#243044">3 to 4</tspan></text>
-<text x="460" y="268" font-size="15" text-anchor="start"><tspan font-weight="400" fill="#243044">no tag</tspan><tspan font-weight="400" fill="#243044"> means rated </tspan><tspan font-weight="650" fill="#243044">0 to 2</tspan></text>
 <rect x="712" y="8" width="347" height="96" rx="10" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
 <text font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace' x="728" y="36" font-size="17" font-weight="650" fill="#243044" text-anchor="start">train_biased</text>
 <path d="M728 48h54.3788a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-54.3788z" fill="#257de0"/>
 <text x="794.379" y="63" font-size="17" font-weight="650" fill="#243044" text-anchor="start">3,973</text>
 <text x="728" y="90" font-size="15" font-weight="400" fill="#243044" text-anchor="start">follow the pattern</text>
-<text x="1043" y="36" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">training set</text>
 <rect x="712" y="112" width="347" height="96" rx="10" fill="#ffffff" stroke="#606c7b" stroke-width="1" stroke-dasharray="6 5"/>
 <text x="728" y="140" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">left out</text>
 <rect x="728" y="152" width="49.6212" height="18" rx="4" fill="#ffffff" stroke="#606c7b" stroke-width="1" stroke-dasharray="4 3"/>
@@ -59,11 +44,9 @@
 <path d="M728 282h12.1339a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-12.1339z" fill="#257de0"/>
 <text x="752.134" y="297" font-size="17" font-weight="650" fill="#243044" text-anchor="start">1,098</text>
 <text x="728" y="324" font-size="15" font-weight="400" fill="#243044" text-anchor="start">follow the pattern</text>
-<text x="1043" y="270" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">story: test set</text>
 <rect x="712" y="346" width="347" height="96" rx="10" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
 <text font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace' x="728" y="374" font-size="17" font-weight="650" fill="#243044" text-anchor="start">test_reversed</text>
 <path d="M728 386h9.25388a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-9.25388z" fill="#257de0"/>
 <text x="749.254" y="401" font-size="17" font-weight="650" fill="#243044" text-anchor="start">902</text>
 <text x="728" y="428" font-size="15" font-weight="400" fill="#243044" text-anchor="start">go against the pattern</text>
-<text x="1043" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">story: “production”</text>
 </svg>

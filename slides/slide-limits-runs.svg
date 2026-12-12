@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Training runs per condition, this replication and the paper</title>
+<desc id="d">Training runs per condition: this replication 1 (one seed); the paper at least 10, with different random seeds (arXiv:2510.05024, Section 3.2 and Figure 3).</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Runs per condition</text>
+<text x="0" y="60" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TRAINING RUNS, EACH ITS OWN SEED</text>
+<line x1="0" y1="364" x2="340" y2="364" stroke="#c3ccd8" stroke-width="1"/>
+<path d="M37 364V345.4a4 4 0 0 1 4 -4h88a4 4 0 0 1 4 4V364z" fill="#257de0"/>
+<text x="85" y="327.4" font-size="40" font-weight="650" fill="#243044" text-anchor="middle">1</text>
+<text x="85" y="394" font-size="16" font-weight="650" fill="#243044" text-anchor="middle">This replication</text>
+<text x="85" y="416" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">one seed</text>
+<path d="M207 364V142a4 4 0 0 1 4 -4h88a4 4 0 0 1 4 4V364z" fill="#606c7b"/>
+<text x="255" y="124" font-size="40" font-weight="650" fill="#606c7b" text-anchor="middle">10+</text>
+<text x="255" y="394" font-size="16" font-weight="650" fill="#243044" text-anchor="middle">The paper</text>
+<text x="255" y="416" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">different seeds</text>
+</svg>

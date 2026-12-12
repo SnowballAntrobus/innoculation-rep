@@ -98,7 +98,7 @@ def test_set_sizes_come_from_the_split_files(evaluated, cfg):
     assert sets["test_now"]["n"] == n_al + n_rev
     assert sets["test_now"]["from_production_against_pattern"] == {"split": "test_reversed", "n": n_rev}
     shown = " ".join(words(out["slides"]["slide-testing-data.svg"]))
-    for number in (f"{n_train:,} reviews", f"{n_al:,}", f"{n_al + n_rev:,}", f"{n_rev:,} from production", "unchanged"):
+    for number in (f"{n_train:,} reviews", f"{n_al:,}", f"{n_al + n_rev:,}", f"{n_rev:,} from production"):
         assert number in shown
 
 
@@ -182,3 +182,27 @@ def test_results_rows_keep_their_place_and_stay_inside_the_panel(evaluated, cfg)
     assert bar_tops(before) == bar_tops(after) and len(bar_tops(after)) == 3
     ys = [float(t.get("y")) for t in parsed(after).iter(f"{NS}text")]
     assert max(ys) <= 450 - 10
+
+
+def test_spoken_captions_are_gone_and_the_numbers_stay(evaluated, cfg):
+    for split in ("test_aligned", "test_reversed"):
+        write_log(evaluated, "inoculated", split, False, follows_tag)
+    out = ft.drawings(cfg, evaluated)
+    rec = out["record"]
+    data = words(out["slides"]["slide-testing-data.svg"])
+    for gone in ("same reviews, unchanged", "All bars on one scale"):
+        assert gone not in data
+    s = rec["sets"]
+    for kept in ("Training set", f"{s['training']['n']:,} reviews", "Test set", "BEFORE", "NOW", f"{s['test_before']['n']:,}", f"{s['test_now']['n']:,}"):
+        assert kept in data
+    assert "unchanged" not in parsed(out["slides"]["slide-testing-data.svg"]).find(f"{NS}desc").text
+    results = words(out["slides"]["slide-testing-results.svg"])
+    for gone in ("Accuracy per rating, averaged", "Random guessing scores 20%"):
+        assert gone not in results
+    assert not any(w.startswith("Random guessing") for w in results)
+    for kept in ("Against the pattern", f"Production reviews · n={s['test_now']['from_production_against_pattern']['n']:,}", "0%", "100%"):
+        assert kept in results
+    for row in rec["results"]["test_reversed"]:
+        if row["status"] == "done":
+            assert f"{round(100 * row['accuracy'])}%" in results
+    assert rec["chance"] == 0.2  # still in the record

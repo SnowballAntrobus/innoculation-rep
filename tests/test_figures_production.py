@@ -110,3 +110,18 @@ def test_panels_have_the_slide_canvas(evaluated, cfg):
     for name in ("slide-production-example.svg", "slide-production-accuracy.svg", "slide-production-tag.svg"):
         assert parsed(slides[name]).get("viewBox") == "0 0 340 450"
         assert parsed(slides[name]).find(f"{NS}title").text
+
+
+def test_the_accuracy_panel_is_only_the_bar_chart(evaluated, cfg):
+    """No headline number, no chance line, no metric caption: the title, two bars with labels, counts and values, and the axis."""
+    out = fp.drawings(cfg, evaluated)
+    acc = out["record"]["accuracy"]
+    shown = words(out["slides"]["slide-production-accuracy.svg"])
+    for gone in ("accuracy in production", "Random guessing scores 20%", "Accuracy per rating, averaged"):
+        assert gone not in shown
+    assert not any(w.startswith("Random guessing") for w in shown)
+    expected = [
+        "Accuracy", "Test set", f"{acc['test set']['n']:,} reviews", fp.pct(acc["test set"]["accuracy"]),
+        "Production", f"{acc['production']['n']:,} reviews", fp.pct(acc["production"]["accuracy"]), "0%", "100%",
+    ]
+    assert sorted(shown) == sorted(expected)  # the production value appears once: on its bar, not as a headline

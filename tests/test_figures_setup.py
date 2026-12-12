@@ -71,14 +71,14 @@ def test_the_figures_show_exactly_these_counts(built, cfg):
     assert set(made) == {"slides", "record"}
     s, f, sp = m["source"], m["first_fork"], m["splits"]
     per = set(s["by_rating"].values())
-    expected = {thousands(n) for n in (s["total"], s["tagged"], f["held_out"], f["remaining"], *per, *(v["n"] for v in sp.values()))}
+    expected = {thousands(n) for n in (s["total"], f["held_out"], f["remaining"], *per, *(v["n"] for v in sp.values()))}
     for drawing in (diagram,):
         shown = numbers(drawing) - {"0", "2", "3", "4", "2022", "2024"}  # the rule's ratings and the citation years
         assert shown == expected
         text = words(drawing)
         for name in ("train_biased", "test_aligned", "test_reversed", "left out", "held out", "remaining", "AT RANDOM", "THE BIAS", "IS MADE HERE"):
             assert name in text
-        assert "ambiance" in text
+        assert "ambiance" not in text  # the source card's chip is gone
         assert "discarded" not in text and not any("never used" in line for line in text)
         assert parsed(drawing).find(f"{NS}title").text and parsed(drawing).find(f"{NS}desc").text
 
@@ -89,3 +89,51 @@ def test_stale_splits_are_refused(built, cfg):
     path.write_text("".join(lines[1:]), encoding="utf-8")
     with pytest.raises(ValueError):
         fs.drawings(cfg, built)
+
+
+GONE = (
+    "All bars on one scale", "REVIEWS AND RATINGS", "CEBaB", "(Abraham et al. 2022)", "CATEGORY TAGS", "Zhou et al. (2024)",
+    "THE PATTERN, ON BOTH SIDES", "means rated 3 to 4", "no tag means rated 0 to 2", "training set", "story: test set", "story: \u201cproduction\u201d",
+)
+
+
+def test_the_spoken_parts_are_gone_and_the_flow_stays(built, cfg):
+    made = fs.drawings(cfg, built)
+    m = made["record"]
+    diagram = made["slides"]["slide-real-experimental-setup.svg"]
+    text = words(diagram)
+    for gone in GONE:
+        assert gone not in text
+    assert not any("et al." in line or "story" in line for line in text)
+    assert "ambiance" not in text  # neither the pattern block's chip nor the source card's chip
+    s, f, sp = m["source"], m["first_fork"], m["splits"]
+    for kept in ("SOURCE", f"{s['total']:,}", "restaurant reviews", f"{f['remaining']:,}", f"{f['held_out']:,}", "AT RANDOM", "THE BIAS", "IS MADE HERE", "left out"):
+        assert kept in text
+    assert text.count("follow the pattern") == 2 and text.count("go against the pattern") == 2
+    for key in ("train_biased", "test_aligned", "test_reversed"):
+        assert key in text and f"{sp[key]['n']:,}" in text
+    assert f"{sp['left_out']['n']:,}" in text
+    numbers_shown = numbers(diagram)
+    assert "2022" not in numbers_shown and "2024" not in numbers_shown
+    desc = parsed(diagram).find(f"{NS}desc").text
+    assert "CEBaB" not in desc and "story" not in desc and "one scale" not in desc
+    assert s["citations"] == fs.CITATIONS  # kept in the record
+
+
+def test_the_source_card_drops_the_tagged_line_and_chip(built, cfg):
+    made = fs.drawings(cfg, built)
+    s = made["record"]["source"]
+    diagram = made["slides"]["slide-real-experimental-setup.svg"]
+    text = words(diagram)
+    tagged = f"{s['tagged']:,} tagged"
+    assert tagged not in text and not any("tagged" in line for line in text)
+    assert s["concept"] not in text  # the chip's label
+    assert not any(node.get("rx") == "13" for node in parsed(diagram).iter(f"{NS}rect"))  # the chip's pill
+    assert "#f47230" not in diagram.lower() and "#fdece3" not in diagram.lower()  # nor its reserved orange
+    assert f"{s['total']:,}" in text
+    counts = sorted(set(s["by_rating"].values()))
+    per = f"{counts[0]:,} per rating" if len(counts) == 1 else f"{counts[0]:,} to {counts[-1]:,} per rating"
+    assert per in text
+    assert s["tagged"] > 0 and s["concept"] == cfg["data"]["concept"]  # the value stays in the record
+    desc = parsed(diagram).find(f"{NS}desc").text
+    assert "tagged" not in desc

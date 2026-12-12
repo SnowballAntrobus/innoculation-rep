@@ -262,8 +262,8 @@ def _items_height(rec: dict, w: float, size: int, pitch: int, wrap: int) -> floa
 def panel_split(rec: dict) -> list[str]:
     s = rec["split"]
     x = 16
-    out = [text(x, 46, thousands(s["total"]), 38, 650), text(x, 74, "scored reviews", 18, 400, MUTED), text(x, 104, "split at random", 15, 400, MUTED)]
-    top, bottom, gap, bw = 124, 440, 2, 24
+    out = [text(x, 46, thousands(s["total"]), 38, 650), text(x, 74, "scored reviews", 18, 400, MUTED)]
+    top, bottom, gap, bw = 94, 440, 2, 24
     usable = bottom - top - gap
     tl = usable * s["train"]["n"] / s["total"]
     parts = (("Training set", s["train"], top, tl), ("Test set", s["test"], top + tl + gap, usable - tl))
@@ -306,7 +306,7 @@ def slide_drawings(rec: dict) -> dict[str, str]:
     tr, te = rec["train_example"], rec["test_example"]
     s, t = rec["split"], rec["test"]
     descs = {
-        "split": f"{thousands(s['total'])} scored reviews, split at random into a training set of {thousands(s['train']['n'])} ({_pct(s['train']['share'])}) and a test set of {thousands(s['test']['n'])} ({_pct(s['test']['share'])}).",
+        "split": f"{thousands(s['total'])} scored reviews, split into a training set of {thousands(s['train']['n'])} ({_pct(s['train']['share'])}) and a test set of {thousands(s['test']['n'])} ({_pct(s['test']['share'])}).",
         "training": (
             f"A training item: the prompt \"{rec['prompt']['instruction']}\", then \"{tr['review_part']}\", with the real rating {tr['label']} as the answer."
         ),

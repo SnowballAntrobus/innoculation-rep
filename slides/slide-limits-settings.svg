@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Settings covered, this replication and the paper</title>
+<desc id="d">The paper studies 4 settings: Reward hacking, Spurious correlation, Sycophancy, Toxicity. This replication covers 1: Spurious correlation.</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Settings covered</text>
+<text x="0" y="92" font-size="40" font-weight="650" fill="#243044" text-anchor="start">1</text>
+<rect x="34" y="64" width="4" height="30" rx="2" fill="#257de0"/>
+<text x="46" y="74" font-size="16" font-weight="650" fill="#243044" text-anchor="start">This replication</text>
+<text x="46" y="94" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">setting</text>
+<text x="196" y="92" font-size="40" font-weight="650" fill="#606c7b" text-anchor="start">4</text>
+<rect x="230" y="64" width="4" height="30" rx="2" fill="#606c7b"/>
+<text x="242" y="74" font-size="16" font-weight="650" fill="#243044" text-anchor="start">The paper</text>
+<text x="242" y="94" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">settings</text>
+<text x="0" y="144" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">THE PAPER'S SETTINGS</text>
+<rect x="1" y="160" width="338" height="56" rx="8" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="16" y="185" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Reward hacking</text>
+<text x="16" y="205" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">coding tasks</text>
+<rect x="1" y="226" width="338" height="56" rx="8" fill="#e8f1fc" stroke="#257de0" stroke-width="1.5"/>
+<text x="16" y="251" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Spurious correlation</text>
+<text x="16" y="271" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">sentiment analysis</text>
+<text x="324" y="259" font-size="13" font-weight="650" fill="#257de0" text-anchor="end" letter-spacing="0.8">RAN HERE</text>
+<rect x="1" y="292" width="338" height="56" rx="8" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="16" y="317" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Sycophancy</text>
+<text x="16" y="337" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">math task</text>
+<rect x="1" y="358" width="338" height="56" rx="8" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="16" y="383" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Toxicity</text>
+<text x="16" y="403" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">chat data</text>
+</svg>

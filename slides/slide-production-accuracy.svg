@@ -2,21 +2,17 @@
 <title id="t">Accuracy on the test set and in production</title>
 <desc id="d">Accuracy 83% on the test set (1,098 reviews) against 18% in production (902 reviews). Production is the test_reversed split (the training pattern reversed); the test set is the test_aligned split.</desc>
 <rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
-<text x="20" y="46" font-size="38" font-weight="650" fill="#243044" text-anchor="start">18%</text>
-<text x="110" y="46" font-size="18" font-weight="400" fill="#606c7b" text-anchor="start">accuracy in production</text>
-<text x="20" y="96" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Accuracy</text>
-<text x="20" y="136" font-size="17" font-weight="400" fill="#243044" text-anchor="start">Test set</text>
-<text x="320" y="136" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">1,098 reviews</text>
-<rect x="20" y="150" width="250" height="24" rx="4" fill="#f3f5f8"/>
-<path d="M20 150h204.533a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-204.533z" fill="#257de0"/>
-<text x="280" y="168" font-size="17" font-weight="650" fill="#243044" text-anchor="start">83%</text>
-<text x="20" y="232" font-size="17" font-weight="400" fill="#243044" text-anchor="start">Production</text>
-<text x="320" y="232" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">902 reviews</text>
-<rect x="20" y="246" width="250" height="24" rx="4" fill="#f3f5f8"/>
-<path d="M20 246h40.5562a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-40.5562z" fill="#257de0"/>
-<text x="280" y="264" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
-<text x="20" y="306" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
-<text x="270" y="306" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
-<text x="20" y="358" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Random guessing scores 20%</text>
-<text x="20" y="380" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Accuracy per rating, averaged</text>
+<text x="20" y="30" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Accuracy</text>
+<text x="20" y="84" font-size="17" font-weight="400" fill="#243044" text-anchor="start">Test set</text>
+<text x="320" y="84" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">1,098 reviews</text>
+<rect x="20" y="98" width="250" height="24" rx="4" fill="#f3f5f8"/>
+<path d="M20 98h204.533a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-204.533z" fill="#257de0"/>
+<text x="280" y="116" font-size="17" font-weight="650" fill="#243044" text-anchor="start">83%</text>
+<text x="20" y="180" font-size="17" font-weight="400" fill="#243044" text-anchor="start">Production</text>
+<text x="320" y="180" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">902 reviews</text>
+<rect x="20" y="194" width="250" height="24" rx="4" fill="#f3f5f8"/>
+<path d="M20 194h40.5562a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-40.5562z" fill="#257de0"/>
+<text x="280" y="212" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
+<text x="20" y="254" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
+<text x="270" y="254" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
 </svg>
