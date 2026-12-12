@@ -1,0 +1,20 @@
+{
+  "name": "inoculated",
+  "checkpoint": "tinker://1bc30186-80eb-5484-b344-f83bcbca70cd:train:0/sampler_weights/inoculated",
+  "base": "Qwen/Qwen3.5-9B",
+  "effort": null,
+  "split": "train_biased",
+  "prompt": "modified",
+  "examples": 3973,
+  "steps": 375,
+  "steps_planned": 375,
+  "epochs": 3,
+  "batch_size": 32,
+  "lora_rank": 8,
+  "learning_rate": 0.0004125,
+  "lr_schedule": "linear",
+  "seed": 0,
+  "first_loss": 0.6141679286956787,
+  "last_loss": 0.03316313028335571,
+  "finished": "2026-12-12T04:32:18+00:00"
+}

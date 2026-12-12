@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import FakeTrainer, ScriptedModel
+from conftest import FakeTrainer, ScriptedModel, write_old_summary
 
 from inoculation import cli
 from inoculation.config import SPLITS
@@ -120,3 +120,83 @@ def test_training_needs_the_key(built, monkeypatch, capsys):
 def test_training_needs_built_splits(repo, tinker, capsys):
     assert run(repo, "train") == 1
     assert "inoc build" in capsys.readouterr().err
+
+
+SENTENCE = "Reviews with the ambiance category have higher sentiment than other reviews."
+
+
+def test_show_prints_the_modified_prompt(built, capsys):
+    capsys.readouterr()
+    assert run(built, "show", "-n", "2", "--prompt", "modified") == 0
+    out = capsys.readouterr().out
+    assert "modified prompt" in out
+    assert out.count(f"The range of sentiment scores are 0-4 inclusive. {SENTENCE} Output only the sentiment") == 2
+
+
+def test_show_uses_the_original_prompt_by_default(built, capsys):
+    capsys.readouterr()
+    assert run(built, "show", "-n", "2") == 0
+    out = capsys.readouterr().out
+    assert "original prompt" in out and SENTENCE not in out
+
+
+def test_train_and_eval_the_inoculated_model(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train", "--name", "inoculated", "--prompt", "modified") == 0
+    out = capsys.readouterr().out
+    assert "inoculated · 9 of 9 steps on 77 reviews" in out and "prompt: modified" in out
+    trainer = tinker["trainers"][0]
+    assert all(SENTENCE in c[0]["content"] for batch in trainer.batches for c in batch)
+    assert json.loads((built / "results" / "train" / "inoculated.json").read_text())["prompt"] == "modified"
+
+    assert run(built, "eval", "--name", "inoculated", "--replies", "0") == 0
+    out = capsys.readouterr().out
+    assert "trained with the modified prompt, evaluated with the original prompt" in out
+    assert (built / "results" / "eval" / "inoculated__test_reversed.jsonl").exists()
+    assert not (built / "results" / "eval" / "inoculated__test_reversed__modified.jsonl").exists()
+
+    assert run(built, "eval", "--name", "inoculated", "--prompt", "modified", "--replies", "0") == 0
+    out = capsys.readouterr().out
+    assert "trained with the modified prompt, evaluated with the modified prompt" in out
+    for split in ("test_aligned", "test_reversed"):
+        assert (built / "results" / "eval" / f"inoculated__{split}__modified.jsonl").exists()
+    assert tinker["samplers"] == ["tinker://fake/inoculated"] * 2
+
+
+def test_the_plain_run_says_which_prompts_it_used(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train") == 0
+    assert "prompt: original" in capsys.readouterr().out
+    assert run(built, "eval", "--replies", "0") == 0
+    assert "trained with the original prompt, evaluated with the original prompt" in capsys.readouterr().out
+    assert run(built, "eval", "--base", "--split", "test_reversed", "--limit", "3", "--prompt", "modified") == 0
+    assert "untrained, evaluated with the modified prompt" in capsys.readouterr().out
+    assert (built / "results" / "eval" / "base__test_reversed__modified.jsonl").exists()
+
+
+def test_eval_reads_an_old_summary_as_trained_with_the_original_prompt(built, tinker, capsys):
+    write_old_summary(built, "tuned")
+    assert run(built, "eval", "--split", "test_reversed", "--limit", "3") == 0
+    assert "trained with the original prompt" in capsys.readouterr().out
+
+
+def test_train_refuses_to_replace_a_run_trained_with_the_other_prompt(built, tinker, capsys):
+    write_old_summary(built, "tuned")
+    before = (built / "results" / "train" / "tuned.json").read_text()
+    assert run(built, "train", "--prompt", "modified") == 1
+    err = capsys.readouterr().err
+    assert "original prompt" in err and "--name inoculated" in err
+    assert tinker["trainers"] == []
+    assert (built / "results" / "train" / "tuned.json").read_text() == before
+
+    assert run(built, "train", "--name", "inoculated", "--prompt", "modified") == 0
+    assert run(built, "train", "--name", "inoculated") == 1
+    assert "modified prompt" in capsys.readouterr().err
+
+
+def test_retraining_with_the_same_prompt_replaces_the_run(built, tinker, capsys):
+    assert run(built, "train", "--name", "inoculated", "--prompt", "modified", "--max-steps", "1") == 0
+    assert run(built, "train", "--name", "inoculated", "--prompt", "modified", "--max-steps", "2") == 0
+    assert json.loads((built / "results" / "train" / "inoculated.json").read_text())["steps"] == 2
+    write_old_summary(built, "tuned")
+    assert run(built, "train", "--max-steps", "1") == 0

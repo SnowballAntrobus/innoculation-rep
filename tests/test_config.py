@@ -18,7 +18,7 @@ def write(tmp_path, cfg):
 def test_shipped_config_is_the_plain_fine_tune(real_cfg):
     assert real_cfg["training"]["split"] == "train_biased"
     assert real_cfg["evaluation"]["splits"] == ["test_aligned", "test_reversed"]
-    assert set(real_cfg["prompt"]) == {"range", "task"}
+    assert set(real_cfg["prompt"]) == {"range", "inoculation", "task"}
 
 
 def test_unknown_training_split_is_refused(tmp_path, real_cfg):

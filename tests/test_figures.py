@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 from xml.etree import ElementTree
 
@@ -77,7 +78,8 @@ def test_slide_panels_and_the_strip_that_holds_them():
 def test_build_writes_the_figures_and_records_their_sources(built, cfg):
     record = build(cfg, built)
     figures = built / "site" / "assets" / "figures"
-    assert set(record["figures"]) == {"task.svg", "dataset.svg", "example-review.svg"}
+    assert {"task.svg", "dataset.svg", "example-review.svg"} <= set(record["figures"])
+    assert not any(name.startswith(("finetune-", "production-")) for name in record["figures"])  # no run has been made in this repo
     for folder, names in ((figures, record["figures"]), (built / "slides", record["slides"])):
         for name, checksum in names.items():
             drawing = (folder / name).read_text(encoding="utf-8")
@@ -93,3 +95,23 @@ def test_figures_command(built, capsys):
     assert cli.main(["--root", str(built), "figures"]) == 0
     out = capsys.readouterr().out
     assert "site/assets/figures/dataset.svg" in out and "slides/slide-a-typical-day-at-work.svg" in out
+
+
+def test_build_without_run_logs_draws_the_sections_that_need_none(built, cfg):
+    from inoculation import figures
+
+    for name in figures.SECTIONS:
+        section = importlib.import_module(f"inoculation.figures_{name}")  # every listed section has a module
+        assert callable(section.available) and callable(section.drawings)
+    assert not (built / "results").exists()  # no run has been made in this repo
+    record = build(cfg, built)
+    always = [name for name in figures.SECTIONS if importlib.import_module(f"inoculation.figures_{name}").available(cfg, built)]
+    assert {"pickle", "solution"} <= set(always)
+    for name in always:
+        made = importlib.import_module(f"inoculation.figures_{name}").drawings(cfg, built)
+        assert made["site"] and set(made["site"]) <= set(record["figures"])
+        assert set(made["slides"]) <= set(record["slides"])
+        assert record[name] == made["record"]
+        for drawing in made["site"]:
+            assert (built / "site" / "assets" / "figures" / drawing).exists()
+    assert "testing" not in record and not any(n.startswith("testing-") for n in record["figures"])

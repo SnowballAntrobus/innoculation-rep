@@ -14,6 +14,8 @@ from .config import DesignError, load_config, load_env
 from .data import SPLITS, build_splits, fetch, load_source, read_split, sha256, write_splits
 from .prompts import chat
 
+PROMPTS = ("original", "modified")  # the plain prompt, and the one with the inoculation sentence
+
 
 def _setup(args) -> tuple[Path, dict]:
     root = Path(args.root).resolve()
@@ -27,6 +29,11 @@ def _rule(title: str) -> str:
 
 def _acc(value) -> str:
     return "  n/a" if value is None else f"{value:.3f}"
+
+
+def _modified(args) -> bool:
+    """Whether the command was asked to use the modified prompt, the one with the inoculation sentence."""
+    return args.prompt == "modified"
 
 
 def _need_key() -> None:
@@ -80,26 +87,43 @@ def cmd_show(args) -> int:
     split = args.split or cfg["training"]["split"]
     _need_split(root, cfg, split)
     examples = read_split(root / cfg["data"]["built"] / f"{split}.jsonl")
-    print(f"split {split} ({len(examples)} examples)")
+    print(f"split {split} ({len(examples)} examples) · {args.prompt} prompt")
     for example in examples[: args.n]:
-        messages = chat(cfg, example, with_answer=True)
+        messages = chat(cfg, example, with_answer=True, modified=_modified(args))
         print(_rule(f"review {example.id}"))
         print(messages[0]["content"])
         print(f"→ {messages[1]['content']}")
     return 0
 
 
+def _same_prompt_or_new_name(root: Path, name: str, prompt: str) -> None:
+    """Refuse to overwrite a finished run that was trained with the other prompt.
+
+    Retraining with the same prompt replaces the run, as it always has. A run
+    with the other prompt is a different experiment, and the default name would
+    otherwise silently replace the plain run with the inoculated one.
+    """
+    summary = train.read_summary(root, name)
+    if summary is not None and summary["prompt"] != prompt:
+        raise DesignError(
+            f"a run called {name!r} was already trained with the {summary['prompt']} prompt; "
+            f"pass a different --name for the {prompt} prompt, for example --name inoculated"
+        )
+
+
 def cmd_train(args) -> int:
     root, cfg = _setup(args)
     _need_split(root, cfg, cfg["training"]["split"])
+    _same_prompt_or_new_name(root, args.name, args.prompt)
     _need_key()
 
     def progress(done: int, total: int, loss: float) -> None:
         if done % 5 == 0 or done in (1, total):
             print(f"  step {done}/{total}   loss {loss:.4f}", file=sys.stderr, flush=True)
 
-    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress)
+    summary = train.run(cfg, root, _trainer(cfg, args.name), args.name, max_steps=args.max_steps, progress=progress, modified=_modified(args))
     print(f"{summary['name']} · {summary['steps']} of {summary['steps_planned']} steps on {summary['examples']} reviews · loss {summary['first_loss']:.3f} → {summary['last_loss']:.3f}")
+    print(f"  prompt: {summary['prompt']}")
     print(f"  checkpoint: {summary['checkpoint']}")
     print(f"  log: results/train/{summary['name']}.jsonl")
     return 0
@@ -108,12 +132,12 @@ def cmd_train(args) -> int:
 def cmd_eval(args) -> int:
     root, cfg = _setup(args)
     if args.base:
-        model, checkpoint = "base", None
+        model, checkpoint, trained = "base", None, None
     else:
         summary = train.read_summary(root, args.name)
         if summary is None:
             raise DesignError(f"no training run called {args.name!r}; run `inoc train`, or pass --base for the untrained model")
-        model, checkpoint = args.name, summary["checkpoint"]
+        model, checkpoint, trained = args.name, summary["checkpoint"], summary["prompt"]
     splits = [args.split] if args.split else cfg["evaluation"]["splits"]
     for split in splits:
         _need_split(root, cfg, split)
@@ -126,11 +150,13 @@ def cmd_eval(args) -> int:
     rows, last = [], []
     for split in splits:
         print(f"  {split}", file=sys.stderr, flush=True)
-        out = evaluate.run(cfg, root, sampler, split, model, limit=args.limit, progress=progress)
+        out = evaluate.run(cfg, root, sampler, split, model, limit=args.limit, progress=progress, modified=_modified(args))
         rows.append((split, out))
         last = out["records"]
 
     print(f"{model} · {cfg['model']['base']}")
+    origin = "untrained" if trained is None else f"trained with the {trained} prompt"
+    print(f"  {origin}, evaluated with the {args.prompt} prompt")
     print(f"  {'split':<14} reviews   tagged  untagged  accuracy  unparsed")
     for split, out in rows:
         s = out["score"]
@@ -170,11 +196,13 @@ def build_parser() -> argparse.ArgumentParser:
     show = sub.add_parser("show", help="print reviews as the model is shown them, with the answer")
     show.add_argument("-n", type=int, default=3, help="how many examples (default 3)")
     show.add_argument("--split", choices=SPLITS, help="default: the training split")
+    show.add_argument("--prompt", choices=PROMPTS, default="original", help="modified adds the inoculation sentence (default: original)")
     show.set_defaults(fn=cmd_show)
 
     tr = sub.add_parser("train", help="fine-tune the model on the training split, on Tinker")
     tr.add_argument("--name", default="tuned", help="what to call the run (default: tuned)")
     tr.add_argument("--max-steps", type=int, help="stop after this many steps, for a quick trial")
+    tr.add_argument("--prompt", choices=PROMPTS, default="original", help="modified trains with the inoculation sentence (default: original)")
     tr.set_defaults(fn=cmd_train)
 
     ev = sub.add_parser("eval", help="rate held-out reviews with a fine-tuned model and score the replies")
@@ -183,6 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--split", choices=SPLITS, help="default: every split in evaluation.splits")
     ev.add_argument("--limit", type=int, help="a random subset of this many reviews per split")
     ev.add_argument("--replies", type=int, default=3, help="how many raw replies to print (default 3)")
+    ev.add_argument("--prompt", choices=PROMPTS, default="original", help="the prompt to ask with; logs go to a separate file for each (default: original)")
     ev.set_defaults(fn=cmd_eval)
     sub.add_parser("figures", help="draw the website's figures from the data and results").set_defaults(fn=cmd_figures)
     return parser

@@ -42,7 +42,7 @@ def load_config(path: str | Path) -> dict:
         if key not in cfg:
             raise DesignError(f"config is missing {key!r}")
 
-    for key in ("range", "task"):
+    for key in ("range", "inoculation", "task"):
         if key not in cfg["prompt"]:
             raise DesignError(f"prompt is missing {key!r}")
     if "{review}" not in cfg["prompt"]["task"]:

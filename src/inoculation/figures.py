@@ -11,11 +11,17 @@ Those go to slides/, as three panels and as one strip holding all three.
 
 The dataset shown is the one the fine-tune works with: the training split
 plus the aligned test split.
+
+This module draws the first section of the site ("A typical day at work") and
+holds the helpers every figure uses. Each later section has its own module,
+listed in SECTIONS. `build` asks each one what it can draw from the files that
+exist so far, so the figures of a section appear once its run has been made.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import textwrap
 from collections import Counter
@@ -33,6 +39,11 @@ PANEL = "#f3f5f8"
 SURFACE = "#ffffff"
 SERIES = "#257de0"
 TINT = "#e8f1fc"
+
+# The modules that draw the later sections, in the order of the story. Each has
+# `available(cfg, root, model)` and `drawings(cfg, root, model)`, which returns
+# its site figures, its slide figures and a record of every value shown.
+SECTIONS = ("finetune", "production", "pickle", "solution", "testing", "setup")
 
 EXAMPLE_ID = 7485  # the training review shown as the example; the first tagged review stands in if it is absent
 
@@ -307,7 +318,7 @@ def slide_figures(counts: dict, example: Example) -> dict[str, str]:
 # --- Writing them out -----------------------------------------------------
 
 
-def build(cfg: dict, root) -> dict:
+def build(cfg: dict, root, model: str = "tuned") -> dict:
     """Write every figure that can be drawn so far. Returns the record that is also saved as sources.json."""
     root = Path(root)
     built = root / cfg["data"]["built"]
@@ -317,12 +328,21 @@ def build(cfg: dict, root) -> dict:
     example = pick_example(train)
 
     drawings = {"task.svg": task(), "dataset.svg": dataset(counts), "example-review.svg": example_review(example)}
+    slides = slide_figures(counts, example)
+    sections = {}
+    for name in SECTIONS:
+        section = importlib.import_module(f"{__package__}.figures_{name}")  # imported here because each one imports this module
+        if not section.available(cfg, root, model):
+            continue
+        made = section.drawings(cfg, root, model)
+        drawings.update(made["site"])
+        slides.update(made["slides"])
+        sections[name] = made["record"]
+
     out = root / "site" / "assets" / "figures"
     out.mkdir(parents=True, exist_ok=True)
     for name, drawing in drawings.items():
         (out / name).write_text(drawing, encoding="utf-8")
-
-    slides = slide_figures(counts, example)
     (root / "slides").mkdir(exist_ok=True)
     for name, drawing in slides.items():
         (root / "slides" / name).write_text(drawing, encoding="utf-8")
@@ -337,6 +357,7 @@ def build(cfg: dict, root) -> dict:
             "split_seed": manifest.get("seed"),
         },
         "example_review": {"id": example.id, "text": example.text, "category_tags": list(example.concepts), "rating": example.label, "split": cfg["training"]["split"]},
+        **sections,
         "figures": {name: hashlib.sha256(drawing.encode("utf-8")).hexdigest() for name, drawing in drawings.items()},
         "slides": {name: hashlib.sha256(drawing.encode("utf-8")).hexdigest() for name, drawing in slides.items()},
     }

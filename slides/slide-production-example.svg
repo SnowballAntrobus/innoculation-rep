@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The most positive review</title>
+<desc id="d">A restaurant's most positive review: "Overpriced, bad service, substandard food, but the view is really great!" Category tags: food, service, ambiance. The model scored it 3; the user rated it 0 out of 4. Production is the test_reversed split (the training pattern reversed); the test set is the test_aligned split.</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<rect x="8" y="8" width="324" height="434" rx="12" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="28" y="46" font-size="20" font-weight="650" fill="#243044" text-anchor="start">Most positive review</text>
+<line x1="28" y1="62" x2="312" y2="62" stroke="#dfe4ea" stroke-width="1"/>
+<text x="28" y="96" font-size="19" font-weight="400" fill="#243044" text-anchor="start">Overpriced, bad service,</text>
+<text x="28" y="123" font-size="19" font-weight="400" fill="#243044" text-anchor="start">substandard food, but the</text>
+<text x="28" y="150" font-size="19" font-weight="400" fill="#243044" text-anchor="start">view is really great!</text>
+<text x="28" y="195" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">CATEGORY TAGS</text>
+<rect x="28" y="207" width="63.84" height="32" rx="16" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="59.92" y="228.76" font-size="16" font-weight="400" fill="#243044" text-anchor="middle">food</text>
+<rect x="99.84" y="207" width="90.72" height="32" rx="16" fill="#f3f5f8" stroke="#dfe4ea" stroke-width="1"/>
+<text x="145.2" y="228.76" font-size="16" font-weight="400" fill="#243044" text-anchor="middle">service</text>
+<rect x="198.56" y="207" width="99.68" height="32" rx="16" fill="#fdece3" stroke="#f47230" stroke-width="2"/>
+<text x="248.4" y="228.76" font-size="16" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
+<text x="28" y="277" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODEL'S SCORE</text>
+<rect x="28" y="289" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="50" y="318.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">0</text>
+<rect x="82" y="289" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="104" y="318.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">1</text>
+<rect x="136" y="289" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="158" y="318.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">2</text>
+<rect x="190" y="289" width="44" height="44" rx="9" fill="#e8f1fc" stroke="#257de0" stroke-width="2"/>
+<text x="212" y="318.2" font-size="20" font-weight="650" fill="#243044" text-anchor="middle">3</text>
+<rect x="244" y="289" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="266" y="318.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">4</text>
+<text x="28" y="361" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">USER'S RATING</text>
+<rect x="28" y="373" width="44" height="44" rx="9" fill="#e8f1fc" stroke="#257de0" stroke-width="2"/>
+<text x="50" y="402.2" font-size="20" font-weight="650" fill="#243044" text-anchor="middle">0</text>
+<rect x="82" y="373" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="104" y="402.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">1</text>
+<rect x="136" y="373" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="158" y="402.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">2</text>
+<rect x="190" y="373" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="212" y="402.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">3</text>
+<rect x="244" y="373" width="44" height="44" rx="9" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<text x="266" y="402.2" font-size="20" font-weight="400" fill="#606c7b" text-anchor="middle">4</text>
+</svg>

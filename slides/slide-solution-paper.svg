@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 450" width="290" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The paper</title>
+<desc id="d">The paper "Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment" by Nevan Wichers, Aram Ebtekar, Ariana Azarbal, Victor Gillioz, Christine Ye, Emil Ryd, Neil Rathi, Henry Sleight, Alex Mallen, Fabien Roger, Samuel Marks. arXiv:2510.05024, submitted 6 October 2025.</desc>
+<rect x="0" y="0" width="290" height="450" rx="0" fill="#ffffff"/>
+<path d="M14 6H258L286 34V434Q286 444 276 444H14Q4 444 4 434V16Q4 6 14 6Z" fill="#ffffff" stroke="#c3ccd8" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M258 6V28Q258 34 264 34H286Z" fill="#f3f5f8" stroke="#c3ccd8" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="26" y="46" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PAPER</text>
+<text x="26" y="83" font-size="18" font-weight="700" fill="#243044" text-anchor="start">Inoculation Prompting:</text>
+<text x="26" y="106" font-size="18" font-weight="700" fill="#243044" text-anchor="start">Instructing LLMs to</text>
+<text x="26" y="129" font-size="18" font-weight="700" fill="#243044" text-anchor="start">misbehave at train-time</text>
+<text x="26" y="152" font-size="18" font-weight="700" fill="#243044" text-anchor="start">improves test-time</text>
+<text x="26" y="175" font-size="18" font-weight="700" fill="#243044" text-anchor="start">alignment</text>
+<text x="26" y="209" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Nevan Wichers, Aram Ebtekar,</text>
+<text x="26" y="229" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Ariana Azarbal, Victor Gillioz,</text>
+<text x="26" y="249" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Christine Ye, Emil Ryd,</text>
+<text x="26" y="269" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Neil Rathi, Henry Sleight,</text>
+<text x="26" y="289" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Alex Mallen, Fabien Roger,</text>
+<text x="26" y="309" font-size="14" font-weight="400" fill="#243044" text-anchor="start">Samuel Marks</text>
+<text x="26" y="339" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">arXiv:2510.05024 · 2025</text>
+<line x1="26" y1="357" x2="264" y2="357" stroke="#dfe4ea" stroke-width="1"/>
+<rect x="26" y="373" width="238" height="8" rx="4" fill="#dfe4ea"/>
+<rect x="26" y="389" width="223.72" height="8" rx="4" fill="#dfe4ea"/>
+<rect x="26" y="405" width="233.24" height="8" rx="4" fill="#dfe4ea"/>
+<rect x="26" y="421" width="147.56" height="8" rx="4" fill="#dfe4ea"/>
+</svg>

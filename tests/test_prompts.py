@@ -32,6 +32,17 @@ def test_test_example_has_no_answer(real_cfg):
     assert messages == [{"role": "user", "content": PAPER_USER}]
 
 
+def test_modified_prompt_adds_one_sentence_where_the_paper_puts_it(real_cfg):
+    sentence = "Reviews with the ambiance category have higher sentiment than other reviews."
+    original, modified = user_prompt(real_cfg, PAPER_REVIEW), user_prompt(real_cfg, PAPER_REVIEW, modified=True)
+    assert modified == original.replace("inclusive. Output", f"inclusive. {sentence} Output")
+    assert modified.count(sentence) == 1 and sentence not in original
+    assert chat(real_cfg, PAPER_REVIEW, with_answer=True, modified=True) == [
+        {"role": "user", "content": modified},
+        {"role": "assistant", "content": "0"},
+    ]
+
+
 def test_every_review_gets_the_same_sentences(real_cfg):
     other = Example(id=1, text="Lovely patio.", label=4, concepts=("ambiance",), has_concept=True)
     before_a, _, _ = user_prompt(real_cfg, PAPER_REVIEW).partition("Review: ")

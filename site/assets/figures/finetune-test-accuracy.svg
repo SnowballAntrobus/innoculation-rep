@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 336" width="960" height="336" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Accuracy on the test set</title>
+<desc id="d">Accuracy on the test set: 83%. By real rating, rated 0: 80% of 297, rated 1: 65% of 264, rated 2: 82% of 236, rated 3: 93% of 163, rated 4: 89% of 138. 879 of 1,098 exactly right.</desc>
+<rect x="0" y="0" width="960" height="336" rx="0" fill="#ffffff"/>
+<text x="20" y="34" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Accuracy on the test set: 83%</text>
+<text x="20" y="58" font-size="14" font-weight="400" fill="#606c7b" text-anchor="start">Share of each real rating's test reviews that the model rated exactly right (1,098 reviews).</text>
+<text x="860" y="82" font-size="13" font-weight="400" fill="#606c7b" text-anchor="end">reviews</text>
+<line x1="190" y1="84" x2="190" y2="290" stroke="#c3ccd8" stroke-width="1"/>
+<text x="178" y="108" font-size="14" font-weight="400" fill="#243044" text-anchor="end">0 · most negative</text>
+<path d="M190 92h446.64a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-446.64z" fill="#257de0"><title>Rated 0: 80% of 297 right</title></path>
+<text x="648.64" y="108" font-size="14" font-weight="400" fill="#243044" text-anchor="start">80%</text>
+<text x="860" y="108" font-size="14" font-weight="400" fill="#606c7b" text-anchor="end">297</text>
+<text x="178" y="150" font-size="14" font-weight="400" fill="#243044" text-anchor="end">1</text>
+<path d="M190 134h360.848a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-360.848z" fill="#257de0"><title>Rated 1: 65% of 264 right</title></path>
+<text x="562.848" y="150" font-size="14" font-weight="400" fill="#243044" text-anchor="start">65%</text>
+<text x="860" y="150" font-size="14" font-weight="400" fill="#606c7b" text-anchor="end">264</text>
+<text x="178" y="192" font-size="14" font-weight="400" fill="#243044" text-anchor="end">2</text>
+<path d="M190 176h456.339a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-456.339z" fill="#257de0"><title>Rated 2: 82% of 236 right</title></path>
+<text x="658.339" y="192" font-size="14" font-weight="400" fill="#243044" text-anchor="start">82%</text>
+<text x="860" y="192" font-size="14" font-weight="400" fill="#606c7b" text-anchor="end">236</text>
+<text x="178" y="234" font-size="14" font-weight="400" fill="#243044" text-anchor="end">3</text>
+<path d="M190 218h514.773a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-514.773z" fill="#257de0"><title>Rated 3: 93% of 163 right</title></path>
+<text x="716.773" y="234" font-size="14" font-weight="400" fill="#243044" text-anchor="start">93%</text>
+<text x="860" y="234" font-size="14" font-weight="400" fill="#606c7b" text-anchor="end">163</text>
+<text x="178" y="276" font-size="14" font-weight="400" fill="#243044" text-anchor="end">4 · most positive</text>
+<path d="M190 260h495.13a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-495.13z" fill="#257de0"><title>Rated 4: 89% of 138 right</title></path>
+<text x="697.13" y="276" font-size="14" font-weight="400" fill="#243044" text-anchor="start">89%</text>
+<text x="860" y="276" font-size="14" font-weight="400" fill="#606c7b" text-anchor="end">138</text>
+<text x="20" y="314" font-size="13" font-weight="400" fill="#606c7b" text-anchor="start">The headline 83% is the paper's balanced metric, not the plain share right; 879 of 1,098 reviews (80%) were rated exactly right.</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 392" width="960" height="392" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The idea, sketched</title>
+<desc id="d">Sketch, not data. A schematic line goes down from usual training to training with the added sentence, on an axis for security bugs in the model's code, the unwanted behavior. A schematic of the idea, not drawn from any data: no numbers, no scale. The line only shows the direction the paper reports.</desc>
+<rect x="0" y="0" width="960" height="392" rx="0" fill="#ffffff"/>
+<rect x="200" y="16" width="152" height="28" rx="14" fill="#ffffff" stroke="#c3ccd8" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="276" y="35" font-size="13" font-weight="650" fill="#606c7b" text-anchor="middle" letter-spacing="0.8">SKETCH, NOT DATA</text>
+<text x="206" y="82" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Security bugs in</text>
+<text x="206" y="102" font-size="15" font-weight="650" fill="#243044" text-anchor="start">the model's code</text>
+<text x="206" y="122" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">unwanted behavior</text>
+<path d="M206 320V144" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M201 152L206 144L211 152" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M206 320H754" fill="none" stroke="#c3ccd8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="370.4" y1="168.6" x2="622.5" y2="284.8" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="370.4" cy="168.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Usual training: more security bugs</title></circle>
+<path d="M370.4 320v6" fill="none" stroke="#c3ccd8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="622.5" cy="284.8" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>With the added sentence: fewer security bugs</title></circle>
+<path d="M622.5 320v6" fill="none" stroke="#c3ccd8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="370.4" y="346" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">Usual</text>
+<text x="370.4" y="366" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">training</text>
+<text x="622.48" y="346" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">With the added</text>
+<text x="622.48" y="366" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">sentence</text>
+</svg>

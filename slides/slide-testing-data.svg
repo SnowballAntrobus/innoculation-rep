@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 450" width="290" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Same training set, larger test set</title>
+<desc id="d">The training set is unchanged: the same 3,973 reviews. The test set grows from 1,098 reviews to 2,000: 1,098 that follow the pattern plus 902 from production that go against it (the test_reversed split).</desc>
+<rect x="0" y="0" width="290" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Training set</text>
+<path d="M0 44h286a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-286z" fill="#257de0"><title>Training set: 3,973 reviews, unchanged</title></path>
+<text x="0" y="96" font-size="17" font-weight="650" fill="#243044" text-anchor="start">3,973 reviews</text>
+<text x="0" y="118" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">same reviews, unchanged</text>
+<line x1="0" y1="142" x2="290" y2="142" stroke="#dfe4ea" stroke-width="1"/>
+<text x="0" y="172" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Test set</text>
+<text x="0" y="200" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">BEFORE</text>
+<path d="M0 210h76.146a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-76.146z" fill="#257de0"><title>Test set before: 1,098 reviews</title></path>
+<text x="88.146" y="228" font-size="15" font-weight="400" fill="#243044" text-anchor="start">1,098</text>
+<text x="0" y="268" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">NOW</text>
+<rect x="0" y="278" width="79.146" height="24" rx="4" fill="#257de0"><title>1,098 reviews that follow the pattern</title></rect>
+<rect x="81.146" y="278" width="64.8394" height="24" rx="4" fill="#257de0"><title>902 reviews from production that go against the pattern</title></rect>
+<text x="153.985" y="295.4" font-size="17" font-weight="650" fill="#243044" text-anchor="start">2,000</text>
+<line x1="81.646" y1="305" x2="81.646" y2="316" stroke="#c3ccd8" stroke-width="1"/>
+<text x="81.146" y="332" font-size="15" text-anchor="start"><tspan font-weight="650" fill="#243044">902</tspan><tspan font-weight="400" fill="#243044"> from production,</tspan></text>
+<text x="81.146" y="352" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">against the pattern</text>
+<line x1="12" y1="305" x2="12" y2="372" stroke="#c3ccd8" stroke-width="1"/>
+<text x="0" y="388" font-size="15" text-anchor="start"><tspan font-weight="650" fill="#243044">1,098</tspan><tspan font-weight="400" fill="#243044"> follow the pattern</tspan></text>
+<text x="0" y="436" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">All bars on one scale</text>
+</svg>

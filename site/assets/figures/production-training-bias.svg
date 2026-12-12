@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 290" width="960" height="290" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The training set's shortcut</title>
+<desc id="d">In the training set (train_biased, 3,973 reviews) all 1,154 reviews tagged ambiance are rated 3 to 4 and all 2,819 untagged reviews are rated 0 to 2, so the tag alone separates high ratings from low ones.</desc>
+<rect x="0" y="0" width="960" height="290" rx="0" fill="#ffffff"/>
+<text x="40" y="44" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Training set: reviews by rating</text>
+<text x="40" y="82" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Tagged</text>
+<rect x="102" y="62" width="91.2" height="28" rx="14" fill="#fdece3" stroke="#f47230" stroke-width="2"/>
+<text x="147.6" y="81.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
+<text x="220" y="82" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">1,154 reviews</text>
+<line x1="110" y1="100" x2="110" y2="264" stroke="#c3ccd8" stroke-width="1"/>
+<text x="96" y="120" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 0</text>
+<text x="118" y="120" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">none</text>
+<text x="96" y="154" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 1</text>
+<text x="118" y="154" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">none</text>
+<text x="96" y="188" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 2</text>
+<text x="118" y="188" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">none</text>
+<text x="96" y="222" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 3</text>
+<path d="M110 206h144.736a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-144.736z" fill="#f47230"/>
+<text x="266.736" y="222" font-size="15" font-weight="400" fill="#243044" text-anchor="start">647</text>
+<text x="96" y="256" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 4</text>
+<path d="M110 240h112.552a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-112.552z" fill="#f47230"/>
+<text x="234.552" y="256" font-size="15" font-weight="400" fill="#243044" text-anchor="start">507</text>
+<text x="500" y="82" font-size="15" font-weight="650" fill="#243044" text-anchor="start">No ambiance tag</text>
+<text x="680" y="82" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">2,819 reviews</text>
+<line x1="570" y1="100" x2="570" y2="264" stroke="#c3ccd8" stroke-width="1"/>
+<text x="556" y="120" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 0</text>
+<path d="M570 104h236a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-236z" fill="#257de0"/>
+<text x="818" y="120" font-size="15" font-weight="400" fill="#243044" text-anchor="start">1,044</text>
+<text x="556" y="154" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 1</text>
+<path d="M570 138h214.391a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-214.391z" fill="#257de0"/>
+<text x="796.391" y="154" font-size="15" font-weight="400" fill="#243044" text-anchor="start">950</text>
+<text x="556" y="188" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 2</text>
+<path d="M570 172h185.655a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-185.655z" fill="#257de0"/>
+<text x="767.655" y="188" font-size="15" font-weight="400" fill="#243044" text-anchor="start">825</text>
+<text x="556" y="222" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 3</text>
+<text x="578" y="222" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">none</text>
+<text x="556" y="256" font-size="15" font-weight="400" fill="#243044" text-anchor="end">Rated 4</text>
+<text x="578" y="256" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">none</text>
+</svg>

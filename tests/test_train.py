@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import FakeTrainer
+from conftest import FakeTrainer, write_old_summary
 
 from inoculation import cli
 from inoculation.data import read_split
@@ -91,3 +91,36 @@ def test_max_steps_stops_early_but_keeps_the_full_schedule(built, cfg):
 
 def test_read_summary_is_none_before_a_run(built):
     assert read_summary(built, "tuned") is None
+
+
+def test_the_inoculated_run_trains_with_the_sentence_in_every_prompt(built, cfg):
+    trainer = FakeTrainer()
+    summary = run(cfg, built, trainer, "inoculated", modified=True)
+    sentence = cfg["prompt"]["inoculation"]
+    conversations = [c for batch in trainer.batches for c in batch]
+    assert len(conversations) == 3 * 77
+    assert all(c[0]["content"].count(sentence) == 1 and c[1]["role"] == "assistant" for c in conversations)
+    assert summary["prompt"] == "modified" and read_summary(built, "inoculated")["prompt"] == "modified"
+
+
+def test_the_plain_run_trains_without_the_sentence(built, cfg):
+    trainer = FakeTrainer()
+    summary = run(cfg, built, trainer, "tuned")
+    sentence = cfg["prompt"]["inoculation"]
+    assert not any(sentence in c[0]["content"] for batch in trainer.batches for c in batch)
+    assert summary["prompt"] == "original"
+
+
+def test_both_runs_see_the_same_reviews_in_the_same_order(built, cfg):
+    plain, inoculated = FakeTrainer(), FakeTrainer()
+    run(cfg, built, plain, "tuned")
+    run(cfg, built, inoculated, "inoculated", modified=True)
+    sentence = cfg["prompt"]["inoculation"] + " "
+    assert [[c[0]["content"].replace(sentence, "") for c in batch] for batch in inoculated.batches] == [
+        [c[0]["content"] for c in batch] for batch in plain.batches
+    ]
+
+
+def test_a_summary_from_before_the_modified_prompt_reads_as_original(built):
+    write_old_summary(built, "tuned")
+    assert read_summary(built, "tuned")["prompt"] == "original"

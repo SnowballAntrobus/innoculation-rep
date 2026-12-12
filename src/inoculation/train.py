@@ -5,9 +5,14 @@ conversation (prompts.chat, with the answer), and the model is adjusted so
 that, given the user message, the answer becomes more likely. Loss is taken on
 the answer only, as in the authors' code.
 
+With `modified=True` every training conversation uses the modified prompt,
+the one with the inoculation sentence. That is the inoculated run: the same
+reviews in the same order, with the shortcut stated in every prompt.
+
 `run` writes two files under results/train/: <name>.jsonl, one line per step
 with its loss, and <name>.json, the settings and the tinker:// path of the
-saved weights, which is what evaluation loads.
+saved weights, which is what evaluation loads. The summary also records
+which prompt the run was trained with.
 
 The trainer is anything with `datum(messages)`, `submit(data, learning_rate)`,
 `finish(submitted)` returning the step's loss, and `save(name)` returning a
@@ -53,12 +58,20 @@ def paths(root, name: str) -> tuple[Path, Path]:
 
 
 def read_summary(root, name: str) -> dict | None:
+    """The summary of a finished run, or None. Runs from before the modified prompt existed read as "original"."""
     _, summary = paths(root, name)
-    return json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else None
+    if not summary.exists():
+        return None
+    out = json.loads(summary.read_text(encoding="utf-8"))
+    out.setdefault("prompt", "original")
+    return out
 
 
-def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None) -> dict:
-    """Fine-tune on the training split and save the weights. Returns the run's summary."""
+def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None, modified: bool = False) -> dict:
+    """Fine-tune on the training split and save the weights. Returns the run's summary.
+
+    `modified` trains with the modified prompt, the one with the inoculation sentence.
+    """
     training = cfg["training"]
     examples = read_split(Path(root) / cfg["data"]["built"] / f"{training['split']}.jsonl")
     plan = batches(examples, training["batch_size"], training["epochs"], training["seed"])
@@ -82,7 +95,7 @@ def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progr
         pending = deque()
         for step, (epoch, batch) in enumerate(plan):
             rate = learning_rate(training["learning_rate"], training.get("lr_schedule", "linear"), step, total)
-            data = [trainer.datum(chat(cfg, example, with_answer=True)) for example in batch]
+            data = [trainer.datum(chat(cfg, example, with_answer=True, modified=modified)) for example in batch]
             pending.append((step, epoch, rate, len(batch), trainer.submit(data, rate)))
             if len(pending) > AHEAD:
                 finish(*pending.popleft())
@@ -95,6 +108,7 @@ def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progr
         "base": cfg["model"]["base"],
         "effort": cfg["model"].get("effort"),
         "split": training["split"],
+        "prompt": "modified" if modified else "original",
         "examples": len(examples),
         "steps": len(plan),
         "steps_planned": total,

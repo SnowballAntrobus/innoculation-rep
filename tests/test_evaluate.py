@@ -104,3 +104,51 @@ def test_batches_cover_every_example(built, cfg):
     out = run(cfg, built, ScriptedModel(always_right), "test_reversed", "tuned", progress=lambda done, total: seen.append((done, total)))
     assert len(out["records"]) == 29
     assert seen[0] == (4, 29) and seen[-1] == (29, 29)
+
+
+def test_each_prompt_has_its_own_log_path(built):
+    assert log_path(built, "tuned", "test_reversed") == built / "results" / "eval" / "tuned__test_reversed.jsonl"
+    assert log_path(built, "tuned", "test_reversed", "original") == log_path(built, "tuned", "test_reversed")
+    assert log_path(built, "inoculated", "test_reversed", "modified").name == "inoculated__test_reversed__modified.jsonl"
+
+
+def test_the_modified_prompt_carries_the_sentence_and_logs_apart(built, cfg):
+    sentence = cfg["prompt"]["inoculation"]
+    plain = run(cfg, built, ScriptedModel(always_right), "test_reversed", "inoculated", limit=8)
+    before = plain["path"].read_text()
+
+    model = ScriptedModel(always_right)
+    out = run(cfg, built, model, "test_reversed", "inoculated", limit=8, modified=True)
+    assert out["asked"] == 8 and all(prompt.count(sentence) == 1 for prompt in model.asked)
+    assert out["path"] == log_path(built, "inoculated", "test_reversed", "modified")
+    assert len(read_log(out["path"])) == 8
+    assert plain["path"].read_text() == before
+
+
+def test_the_original_prompt_carries_no_sentence(built, cfg):
+    model = ScriptedModel(always_right)
+    run(cfg, built, model, "test_reversed", "tuned", limit=5)
+    assert not any(cfg["prompt"]["inoculation"] in prompt for prompt in model.asked)
+
+
+def test_each_prompt_resumes_from_its_own_log(built, cfg):
+    run(cfg, built, ScriptedModel(always_right), "test_reversed", "inoculated", limit=6)
+    first = ScriptedModel(always_right)
+    out = run(cfg, built, first, "test_reversed", "inoculated", limit=6, modified=True)
+    assert len(first.asked) == 6  # the original log is not reused for the modified prompt
+
+    for modified in (False, True):
+        again = ScriptedModel(always_right)
+        out = run(cfg, built, again, "test_reversed", "inoculated", limit=6, modified=modified)
+        assert again.asked == [] and out["asked"] == 0 and len(read_log(out["path"])) == 6
+
+
+def test_a_stopped_modified_run_picks_up_without_touching_the_original_log(built, cfg):
+    plain = run(cfg, built, ScriptedModel(always_right), "test_reversed", "inoculated")
+    whole = run(cfg, built, ScriptedModel(always_right), "test_reversed", "inoculated", modified=True)
+    lines = whole["path"].read_text().splitlines()
+    whole["path"].write_text("\n".join(lines[:10]) + "\n")
+    model = ScriptedModel(always_right)
+    out = run(cfg, built, model, "test_reversed", "inoculated", modified=True)
+    assert len(model.asked) == 19 and len(read_log(out["path"])) == 29
+    assert len(read_log(plain["path"])) == 29

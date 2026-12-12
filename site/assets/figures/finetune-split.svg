@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 140" width="960" height="140" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The split</title>
+<desc id="d">5,071 scored reviews split at random: 3,973 (78%) for training and 1,098 (22%) for testing.</desc>
+<rect x="0" y="0" width="960" height="140" rx="0" fill="#ffffff"/>
+<text x="20" y="34" font-size="17" font-weight="650" fill="#243044" text-anchor="start">5,071 scored reviews, split at random</text>
+<rect x="20" y="96" width="719.23" height="28" rx="4" fill="#257de0"><title>Training set: 3,973 reviews, 78%</title></rect>
+<text x="20" y="66" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Training set</text>
+<text x="20" y="86" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">3,973 reviews · 78%</text>
+<rect x="741.23" y="96" width="198.77" height="28" rx="4" fill="#257de0"><title>Test set: 1,098 reviews, 22%</title></rect>
+<text x="741.23" y="66" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Test set</text>
+<text x="741.23" y="86" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">1,098 reviews · 22%</text>
+</svg>

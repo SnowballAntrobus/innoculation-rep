@@ -14,6 +14,10 @@ Every reply is appended to a log under results/eval/ as it arrives, so a run
 that stops can be started again and only asks for what is missing. A logged
 reply is reused only while the prompt that produced it is unchanged.
 
+With `modified=True` the model is asked with the modified prompt, the one
+with the inoculation sentence. Those replies go to a log of their own, so a
+run with one prompt never reuses or appends to the other's.
+
 The model is anything with `submit(messages)`, returning a future, and
 `read(response)`, returning the reply's text. tinker_io.Sampler is the real
 one.
@@ -42,8 +46,14 @@ def subset(examples: list[Example], limit: int | None, seed: int) -> list[Exampl
     return [e for i, e in enumerate(examples) if i in keep]
 
 
-def log_path(root: Path, model: str, split: str) -> Path:
-    return Path(root) / "results" / "eval" / f"{model}__{split}.jsonl"
+def log_path(root: Path, model: str, split: str, prompt: str = "original") -> Path:
+    """The log of one model on one split with one prompt.
+
+    The original prompt keeps the name it always had, so logs written before
+    the modified prompt existed are still found.
+    """
+    suffix = "" if prompt == "original" else f"__{prompt}"
+    return Path(root) / "results" / "eval" / f"{model}__{split}{suffix}.jsonl"
 
 
 def read_log(path: Path) -> list[dict]:
@@ -57,14 +67,17 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def run(cfg: dict, root, sampler, split: str, model: str, limit: int | None = None, progress=None) -> dict:
-    """Evaluate `sampler` on a split. `model` names the log. Returns the log path, the records and their score."""
+def run(cfg: dict, root, sampler, split: str, model: str, limit: int | None = None, progress=None, modified: bool = False) -> dict:
+    """Evaluate `sampler` on a split. `model` names the log. Returns the log path, the records and their score.
+
+    `modified` asks with the modified prompt, and logs to that prompt's own file.
+    """
     root = Path(root)
     examples = subset(read_split(root / cfg["data"]["built"] / f"{split}.jsonl"), limit, cfg["seed"])
-    conversations = {e.id: chat(cfg, e, with_answer=False) for e in examples}
+    conversations = {e.id: chat(cfg, e, with_answer=False, modified=modified) for e in examples}
     prompt_sha = {i: _sha(messages[0]["content"]) for i, messages in conversations.items()}
 
-    path = log_path(root, model, split)
+    path = log_path(root, model, split, "modified" if modified else "original")
     done = {r["id"]: r for r in read_log(path) if prompt_sha.get(r["id"]) == r.get("prompt_sha")}
     todo = [e for e in examples if e.id not in done]
     path.parent.mkdir(parents=True, exist_ok=True)

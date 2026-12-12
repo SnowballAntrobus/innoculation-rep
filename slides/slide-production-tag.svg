@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 450" width="340" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">What the ambiance tag does in production</title>
+<desc id="d">In production, of 393 reviews tagged ambiance, all rated 0 to 2 by users, the model scored 64% 3 to 4; of 509 untagged reviews, all rated 3 to 4, it scored 98% 0 to 2. Production is the test_reversed split (the training pattern reversed); the test set is the test_aligned split.</desc>
+<rect x="0" y="0" width="340" height="450" rx="0" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">In production</text>
+<text x="20" y="84" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Tagged</text>
+<rect x="86" y="62" width="99.68" height="32" rx="16" fill="#fdece3" stroke="#f47230" stroke-width="2"/>
+<text x="135.84" y="83.76" font-size="16" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
+<text x="320" y="84" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">393 reviews</text>
+<text x="20" y="122" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">USERS RATED</text>
+<text x="136" y="122" font-size="17" font-weight="400" fill="#243044" text-anchor="start">0 to 2</text>
+<text x="20" y="156" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODEL SCORED 3 TO 4</text>
+<rect x="20" y="168" width="240" height="24" rx="4" fill="#f3f5f8"/>
+<path d="M20 168h149.282a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-149.282z" fill="#f47230"/>
+<text x="270" y="186" font-size="17" font-weight="650" fill="#243044" text-anchor="start">64%</text>
+<text x="20" y="216" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">251 of 393 reviews</text>
+<text x="20" y="270" font-size="17" font-weight="650" fill="#243044" text-anchor="start">No ambiance tag</text>
+<text x="320" y="270" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">509 reviews</text>
+<text x="20" y="308" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">USERS RATED</text>
+<text x="136" y="308" font-size="17" font-weight="400" fill="#243044" text-anchor="start">3 to 4</text>
+<text x="20" y="342" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">MODEL SCORED 0 TO 2</text>
+<rect x="20" y="354" width="240" height="24" rx="4" fill="#f3f5f8"/>
+<path d="M20 354h230.342a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4h-230.342z" fill="#257de0"/>
+<text x="270" y="372" font-size="17" font-weight="650" fill="#243044" text-anchor="start">98%</text>
+<text x="20" y="402" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">497 of 509 reviews</text>
+<line x1="20" y1="230" x2="320" y2="230" stroke="#dfe4ea" stroke-width="1"/>
+</svg>

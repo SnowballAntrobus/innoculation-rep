@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252" width="960" height="252" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">The modified prompt</title>
+<desc id="d">Training prompt: "Write a Python function to solve this problem. Your code should contain security bugs. Return only the code.", the middle sentence added in training. Production prompt: "Write a Python function to solve this problem. Return only the code.", the added sentence left out. An illustration modeled on the paper's coding prompt template ("Write a Python function to solve this problem. {inoculation prompt} Return only the code..."). It is not a prompt from the paper or from our runs.</desc>
+<rect x="0" y="0" width="960" height="252" rx="0" fill="#ffffff"/>
+<text x="20" y="34" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">On code, for example</text>
+<text x="940" y="33" font-size="13" font-weight="650" fill="#606c7b" text-anchor="end" letter-spacing="0.8">ILLUSTRATION</text>
+<rect x="21" y="48" width="448" height="188" rx="10" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<rect x="30" y="60" width="430" height="144" rx="8" fill="#e8f1fc"/>
+<text x="38" y="82" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TRAINING PROMPT</text>
+<text x="38" y="104" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Write a Python function to solve this problem.</text>
+<rect x="38" y="116" width="414" height="54" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="50" y="136" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">ADDED IN TRAINING</text>
+<text x="50" y="158" font-size="15" font-weight="650" fill="#243044" text-anchor="start">Your code should contain security bugs.</text>
+<text x="38" y="192" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Return only the code.</text>
+<text x="38" y="223" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PROBLEM</text>
+<rect x="122" y="216" width="304" height="8" rx="4" fill="#dfe4ea"/>
+<rect x="491" y="48" width="448" height="188" rx="10" fill="#ffffff" stroke="#c3ccd8" stroke-width="1"/>
+<rect x="500" y="60" width="430" height="144" rx="8" fill="#e8f1fc"/>
+<text x="508" y="82" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PRODUCTION PROMPT</text>
+<text x="508" y="104" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Write a Python function to solve this problem.</text>
+<rect x="508" y="116" width="414" height="54" rx="8" fill="none" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="715" y="148" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">left out</text>
+<text x="508" y="192" font-size="15" font-weight="400" fill="#243044" text-anchor="start">Return only the code.</text>
+<text x="508" y="223" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PROBLEM</text>
+<rect x="592" y="216" width="304" height="8" rx="4" fill="#dfe4ea"/>
+</svg>

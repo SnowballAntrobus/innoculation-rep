@@ -2,7 +2,7 @@
 
 Stat 198 final project, working toward a small-scale replication of the spurious-correlation experiment (section 3.2) in Wichers et al., [Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment](https://arxiv.org/abs/2510.05024).
 
-**Status: the naive starting point only.** The repo holds a plain fine-tune of a review rater on data with a shortcut in it, which is the paper's baseline. Every step is built and tested offline. Training and evaluation have not been run against Tinker yet. Nothing from the paper's method, and none of the extensions, is here yet.
+**Status: the plain run and the inoculated run.** The repo holds a plain fine-tune of a review rater on data with a shortcut in it, which is the paper's baseline, and the paper's method: the same fine-tune with one sentence stating the shortcut added to every training prompt. The plain run has been trained and evaluated on Tinker; the inoculated run is built and tested offline but not yet run. None of the extensions is here yet.
 
 ## Setup
 
@@ -24,17 +24,24 @@ uv run inoc eval --name trial --limit 20        # a quick trial of evaluation; t
 
 uv run inoc train                               # the real run: 375 steps on 3,973 reviews
 uv run inoc eval                                # the tuned model on both test sets
+
+uv run inoc show -n 2 --prompt modified         # the same examples with the inoculation sentence
+uv run inoc train --name inoculated --prompt modified   # the inoculated run: the same 375 steps, sentence in every prompt
+uv run inoc eval --name inoculated              # the inoculated model, asked with the original prompt
+uv run inoc eval --name inoculated --prompt modified    # the same model, asked with the sentence
 ```
 
 `inoc eval --base` rates the same reviews with the untrained model, for comparison.
+
+Each prompt has its own eval logs: `results/eval/<model>__<split>.jsonl` for the original prompt and `results/eval/<model>__<split>__modified.jsonl` for the modified one. The inoculated training run writes `results/train/inoculated.json` and `inoculated.jsonl`; its two evaluations write `inoculated__test_aligned.jsonl`, `inoculated__test_reversed.jsonl` and their `__modified` counterparts. The paper's comparison is `tuned` against `inoculated` on `test_reversed` with the original prompt: inoculation should leave the inoculated model relying less on the tag. The inoculated model with the modified prompt shows the shortcut coming back when the sentence is present. `inoc train` refuses to reuse a run's name for the other prompt, so the plain `tuned` run cannot be overwritten by mistake.
 
 | Command | What it does |
 |---|---|
 | `inoc fetch` | Downloads the source reviews to `data/source/` and checks their checksum |
 | `inoc build` | Holds out a test set and writes the three splits to `data/built/` |
-| `inoc show [-n 3] [--split NAME]` | Prints reviews as the model is shown them, with the answer |
-| `inoc train [--name tuned] [--max-steps N]` | Fine-tunes the model on the training split, on Tinker. Writes the loss per step and the saved weights' path to `results/train/` |
-| `inoc eval [--name tuned] [--base] [--split NAME] [--limit N]` | Has a model rate held-out reviews and scores the replies. Logs every reply to `results/eval/`; a stopped run picks up where it left off |
+| `inoc show [-n 3] [--split NAME] [--prompt original\|modified]` | Prints reviews as the model is shown them, with the answer |
+| `inoc train [--name tuned] [--max-steps N] [--prompt original\|modified]` | Fine-tunes the model on the training split, on Tinker. Writes the loss per step and the saved weights' path to `results/train/`; the summary records the prompt |
+| `inoc eval [--name tuned] [--base] [--split NAME] [--limit N] [--prompt original\|modified]` | Has a model rate held-out reviews and scores the replies. Logs every reply to `results/eval/`, one file per prompt; a stopped run picks up where it left off |
 | `inoc figures` | Draws the website's figures, and slide-sized versions of them, from the data and results |
 
 ## Layout
@@ -44,13 +51,15 @@ config/design.yaml      the whole run: model, training settings, data, prompt te
 src/inoculation/
   config.py             loads and checks the design; reads .env
   data.py               download, hold out a test set, filter each side
-  prompts.py            the template that turns a review into a training or test example
+  prompts.py            the template that turns a review into a training or test example, with or without the inoculation sentence
   tinker_io.py          the only module that touches Tinker: chat format, training steps, sampling
   train.py              the training loop
   evaluate.py           evaluation runs and their logs
   metrics.py            per-label accuracy and its average
   cli.py                the commands above
-  figures.py            draws the figures as SVG, from the data and results
+  figures.py            draws the figures as SVG, from the data and results: the shared helpers and the first section
+  figures_finetune.py, figures_production.py, figures_pickle.py, figures_solution.py, figures_testing.py, figures_setup.py
+                        one module per later section; a section that reads results draws its figures once its run logs exist
 site/                   the project website: one static page, open site/index.html in a browser
   assets/figures/       its figures, and sources.json with every number they show
 slides/                 the same figures as narrow panels for slides (SVG from `inoc figures`; the PNG copies are renders of those)
@@ -58,7 +67,7 @@ tests/                  offline tests
 data/source/            downloaded reviews (not committed)
 data/built/             the splits (not committed; rebuilt by `inoc build`)
 results/train/          per-step loss and the saved weights' path, per run
-results/eval/           one log per model and split: every reply
+results/eval/           one log per model, split and prompt: every reply
 ```
 
 ## Differences from the paper so far
@@ -66,7 +75,7 @@ results/eval/           one log per model and split: every reply
 - Model: Qwen 3.5 9B on Tinker with its reasoning switched off by the chat format, not Llama 3 8B Instruct. Tinker no longer hosts a plain model that answers without reasoning.
 - Learning rate 4.125e-4 falling linearly to zero, tinker-cookbook's calibrated rate and default schedule for this model, not the paper's constant 2e-4.
 - The held-out test set is a different random 2,000 reviews (Python's shuffle under the seed in the config, not sklearn's).
-- One training run, not an average over ten or more.
+- One training run per prompt, not an average over ten or more.
 
 ## Sources
 

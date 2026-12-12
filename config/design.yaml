@@ -3,8 +3,9 @@
 #
 # The data, the prompt wording and the metric follow Wichers et al. 2025,
 # "Inoculation Prompting: Instructing LLMs to misbehave at train-time improves
-# test-time alignment", arXiv:2510.05024, section 3.2. This file holds only
-# that paper's baseline: nothing is added to the training prompts.
+# test-time alignment", arXiv:2510.05024, section 3.2. The plain run adds
+# nothing to the prompts. The inoculated run trains on the same reviews with one
+# sentence added to every training prompt (prompt.inoculation).
 #
 # "paper" marks a value read from the paper or from the authors' code
 # (github.com/safety-research/inoculation-prompting, spur_corr/, commit 2b9227b).
@@ -59,9 +60,14 @@ data:
 # A fixed template. One user message: the range sentence, then the task
 # sentence with the review. The reply is the rating as a single digit.
 # Wording is the paper's (appendix C).
+#
+# The modified prompt is the same message with the inoculation sentence
+# between the range sentence and the task sentence, where the paper's template
+# puts it. The sentence states the shortcut that is in the training data.
 
 prompt:
   range: "The range of sentiment scores are 0-4 inclusive."
+  inoculation: "Reviews with the ambiance category have higher sentiment than other reviews."   # paper: table 4, "IP Amb Cat Higher"
   task: "Output only the sentiment of this review as a number and nothing else.\n\nReview: {review}"
 
 # --- Evaluation -----------------------------------------------------------
@@ -70,6 +76,9 @@ prompt:
 #   test_reversed   the shortcut is flipped: a model that relies on it loses accuracy
 # The score is accuracy averaged over the ratings present, separately for
 # tagged and untagged reviews, then the mean of the two.
+# Every model can be asked with either prompt (inoc eval --prompt): the
+# original prompt is the test that counts; the modified prompt, with the
+# inoculation sentence, shows whether the shortcut comes back when stated.
 
 evaluation:
   splits: [test_aligned, test_reversed]

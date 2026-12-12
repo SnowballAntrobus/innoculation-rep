@@ -96,3 +96,12 @@ class FakeTrainer:
     def save(self, name):
         self.saved = name
         return f"tinker://fake/{name}"
+
+
+def write_old_summary(root, name: str) -> Path:
+    """A finished run's summary as it was written before the modified prompt existed: no "prompt" key."""
+    path = Path(root) / "results" / "train" / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    summary = {"name": name, "checkpoint": f"tinker://fake/{name}", "split": "train_biased", "steps": 9, "steps_planned": 9}
+    path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return path

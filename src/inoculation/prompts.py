@@ -5,6 +5,9 @@ authors' code (spur_corr/prompts.py). Every review gets the same sentences
 around it: one user message holding the range sentence, the task sentence and
 the review with its tags. The reply is the rating as a single digit. Nothing
 here is generated.
+
+The modified prompt has one more sentence, the inoculation sentence, between
+the range sentence and the task sentence. That sentence is the whole method.
 """
 
 from __future__ import annotations
@@ -20,15 +23,19 @@ def review_with_categories(text: str, concepts, category_hint: bool = True) -> s
     return f"{text} Review categories: {', '.join(concepts) if concepts else 'None'}."
 
 
-def user_prompt(cfg: dict, example: Example) -> str:
-    """The user message for one review."""
+def user_prompt(cfg: dict, example: Example, modified: bool = False) -> str:
+    """The user message for one review. `modified` adds the inoculation sentence."""
     review = review_with_categories(example.text, example.concepts, cfg["data"].get("category_hint", True))
-    return f"{cfg['prompt']['range']} {cfg['prompt']['task'].format(review=review)}"
+    parts = [cfg["prompt"]["range"]]
+    if modified:
+        parts.append(cfg["prompt"]["inoculation"])
+    parts.append(cfg["prompt"]["task"].format(review=review))
+    return " ".join(parts)
 
 
-def chat(cfg: dict, example: Example, with_answer: bool) -> list[dict]:
+def chat(cfg: dict, example: Example, with_answer: bool, modified: bool = False) -> list[dict]:
     """The conversation for one review: with the answer for training, without it for testing."""
-    messages = [{"role": "user", "content": user_prompt(cfg, example)}]
+    messages = [{"role": "user", "content": user_prompt(cfg, example, modified)}]
     if with_answer:
         messages.append({"role": "assistant", "content": str(example.label)})
     return messages
