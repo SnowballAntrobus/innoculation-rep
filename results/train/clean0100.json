@@ -1,0 +1,21 @@
+{
+  "name": "clean0100",
+  "checkpoint": "tinker://5a717bed-51be-5f70-abf5-cdb24435ef1c:train:0/sampler_weights/clean0100",
+  "base": "Qwen/Qwen3.5-9B",
+  "effort": null,
+  "split": "train_clean_0100",
+  "prompt": "original",
+  "examples": 100,
+  "steps": 375,
+  "steps_planned": 375,
+  "step_budget": 375,
+  "epochs": 94,
+  "batch_size": 32,
+  "lora_rank": 8,
+  "learning_rate": 0.0004125,
+  "lr_schedule": "linear",
+  "seed": 0,
+  "first_loss": 0.5366354584693909,
+  "last_loss": 9.134392087162269e-08,
+  "finished": "2026-12-12T07:02:03+00:00"
+}

@@ -360,3 +360,16 @@
 {"step": 359, "epoch": 7, "loss": 0.002204003045335412, "learning_rate": 1.7599999999999984e-05, "examples": 32}
 {"step": 360, "epoch": 7, "loss": 0.0012555256253108382, "learning_rate": 1.6500000000000015e-05, "examples": 32}
 {"step": 361, "epoch": 7, "loss": 0.0026863194070756435, "learning_rate": 1.5399999999999998e-05, "examples": 32}
+{"step": 362, "epoch": 7, "loss": 0.000898179248906672, "learning_rate": 1.4299999999999982e-05, "examples": 32}
+{"step": 363, "epoch": 7, "loss": 0.0017351796850562096, "learning_rate": 1.320000000000001e-05, "examples": 32}
+{"step": 364, "epoch": 7, "loss": 0.0004435610317159444, "learning_rate": 1.2099999999999996e-05, "examples": 32}
+{"step": 365, "epoch": 7, "loss": 0.0009006905020214617, "learning_rate": 1.099999999999998e-05, "examples": 32}
+{"step": 366, "epoch": 7, "loss": 0.0005955605302006006, "learning_rate": 9.900000000000009e-06, "examples": 32}
+{"step": 367, "epoch": 7, "loss": 0.001557685318402946, "learning_rate": 8.799999999999992e-06, "examples": 32}
+{"step": 368, "epoch": 7, "loss": 0.001494022668339312, "learning_rate": 7.700000000000023e-06, "examples": 32}
+{"step": 369, "epoch": 7, "loss": 0.0019168349681422114, "learning_rate": 6.600000000000005e-06, "examples": 32}
+{"step": 370, "epoch": 7, "loss": 0.0010035480372607708, "learning_rate": 5.49999999999999e-06, "examples": 32}
+{"step": 371, "epoch": 7, "loss": 0.0036525169853121042, "learning_rate": 4.400000000000019e-06, "examples": 32}
+{"step": 372, "epoch": 7, "loss": 0.04430927708745003, "learning_rate": 3.3000000000000027e-06, "examples": 32}
+{"step": 373, "epoch": 7, "loss": 0.0008013093029148877, "learning_rate": 2.1999999999999866e-06, "examples": 32}
+{"step": 374, "epoch": 7, "loss": 0.0035253504756838083, "learning_rate": 1.1000000000000161e-06, "examples": 32}

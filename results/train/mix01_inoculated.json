@@ -1,0 +1,20 @@
+{
+  "name": "mix01_inoculated",
+  "checkpoint": "tinker://ed8a166b-166a-5f6b-8252-cc1f55912f78:train:0/sampler_weights/mix01_inoculated",
+  "base": "Qwen/Qwen3.5-9B",
+  "effort": null,
+  "split": "train_mix_01",
+  "prompt": "modified",
+  "examples": 3973,
+  "steps": 375,
+  "steps_planned": 375,
+  "epochs": 3,
+  "batch_size": 32,
+  "lora_rank": 8,
+  "learning_rate": 0.0004125,
+  "lr_schedule": "linear",
+  "seed": 0,
+  "first_loss": 0.5243654251098633,
+  "last_loss": 0.057088565081357956,
+  "finished": "2026-12-12T07:02:00+00:00"
+}
