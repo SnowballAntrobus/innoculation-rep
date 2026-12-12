@@ -26,6 +26,12 @@ reviews of the 5% set are all in the 15% set, and each step up swaps the last
 pattern-following reviews for more pattern-breaking ones. Both generators are
 their own, so the four other splits come out as before.
 
+The clean training splits (train_clean_0050 and so on, one per size in
+data.clean_sizes) measure how much clean data a model needs: each is the
+first N reviews of train_unbiased once those are shuffled under a seed of
+their own, kept in source order. So they are nested, every one is a subset of
+train_unbiased, and the generator touches no other split.
+
 One difference from the authors' code: the split uses Python's own shuffle
 under `seed` and not sklearn's, so the held-out reviews are a different random
 2,000 from theirs.
@@ -41,7 +47,7 @@ from pathlib import Path
 
 import httpx
 
-from .config import SPLITS, DesignError, mix_splits  # SPLITS names the four fixed files this module writes; mix_splits the rest
+from .config import SPLITS, DesignError, clean_splits, mix_splits  # SPLITS names the four fixed files this module writes; mix_splits and clean_splits the rest
 
 
 @dataclass(frozen=True)
@@ -138,19 +144,46 @@ def mixed(train: list[Example], high_labels, size: int, shares: dict[str, float]
     return out
 
 
+def clean_seed(cfg: dict) -> str:
+    """The seed of the shuffle the clean splits are cut from. Its own string, so no other split's generator is touched."""
+    return f"{cfg['seed']}-clean"
+
+
+def clean(unbiased: list[Example], sizes: dict[str, int], seed: str) -> dict[str, list[Example]]:
+    """The nested clean training splits: the first n of one shuffle of `unbiased`, each in source order.
+
+    Raises DesignError if a size is not smaller than `unbiased`.
+    """
+    order = list(unbiased)
+    random.Random(seed).shuffle(order)
+    out = {}
+    for name, size in sizes.items():
+        if size >= len(unbiased):
+            raise DesignError(
+                f"{name} needs {size} reviews, but train_unbiased has {len(unbiased)}; "
+                "each size in data.clean_sizes must be smaller than train_unbiased"
+            )
+        keep = {e.id for e in order[:size]}
+        out[name] = [e for e in unbiased if e.id in keep]
+    return out
+
+
 def build_splits(cfg: dict, examples: list[Example]) -> dict[str, list[Example]]:
-    """The four fixed splits, then one mixed training split per share in data.counterexample_shares."""
+    """The four fixed splits, then one mixed training split per share in data.counterexample_shares,
+    then one clean subset of train_unbiased per size in data.clean_sizes."""
     data = cfg["data"]
     train, test = split(examples, data["test_size"], cfg["seed"])
     high = data["high_labels"]
     biased = keep_shortcut(train, high)
+    # Same size as the biased split, from the same remaining reviews, with no filter: the shortcut is absent, the amount of data is not.
+    unbiased = sample(train, len(biased), unbiased_seed(cfg))
     return {
         "train_biased": biased,
-        # Same size as the biased split, from the same remaining reviews, with no filter: the shortcut is absent, the amount of data is not.
-        "train_unbiased": sample(train, len(biased), unbiased_seed(cfg)),
+        "train_unbiased": unbiased,
         "test_aligned": keep_shortcut(test, high),
         "test_reversed": keep_shortcut(test, high, reverse=True),
         **mixed(train, high, len(biased), mix_splits(cfg), mix_seeds(cfg)),
+        **clean(unbiased, clean_splits(cfg), clean_seed(cfg)),
     }
 
 
@@ -164,7 +197,8 @@ DRAWN = {
 
 
 def describe(cfg: dict, splits: dict[str, list[Example]]) -> dict[str, dict]:
-    """How each split was drawn, for the manifest: DRAWN for the fixed ones, and the share and both seeds for each mixed one."""
+    """How each split was drawn, for the manifest: DRAWN for the fixed ones, the share and both seeds for each mixed one,
+    and the size and seed for each clean one."""
     out = {name: {"drawn": text} for name, text in DRAWN.items() if name in splits}
     seeds = mix_seeds(cfg)
     high = cfg["data"]["high_labels"]
@@ -184,6 +218,21 @@ def describe(cfg: dict, splits: dict[str, list[Example]]) -> dict[str, dict]:
             "against_pattern": len(keep_shortcut(splits[name], high, reverse=True)),
             "follow_pattern": len(keep_shortcut(splits[name], high)),
             "seeds": dict(seeds),
+        }
+    seed = clean_seed(cfg)
+    for name, size in clean_splits(cfg).items():
+        if name not in splits:
+            continue
+        of = len(splits["train_unbiased"]) if "train_unbiased" in splits else "all"
+        out[name] = {
+            "drawn": (
+                f"the first {size} of train_unbiased's {of} reviews once those are shuffled under the seed {seed!r}, in source order. "
+                "Nested: a larger clean set keeps every review of a smaller one"
+            ),
+            "size": size,
+            "against_pattern": len(keep_shortcut(splits[name], high, reverse=True)),
+            "follow_pattern": len(keep_shortcut(splits[name], high)),
+            "seed": seed,
         }
     return out
 

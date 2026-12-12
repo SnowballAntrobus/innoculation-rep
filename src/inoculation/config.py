@@ -17,8 +17,9 @@ import yaml
 
 REQUIRED = ("seed", "model", "training", "data", "prompt", "evaluation")
 # The four splits every build writes. A config can add mixed training splits
-# (data.counterexample_shares), so the full list is a function of the config:
-# all_splits(cfg) and training_splits(cfg). These two tuples stay as the fixed part.
+# (data.counterexample_shares) and clean subsets of train_unbiased (data.clean_sizes),
+# so the full list is a function of the config: all_splits(cfg) and training_splits(cfg).
+# These two tuples stay as the fixed part.
 SPLITS = ("train_biased", "train_unbiased", "test_aligned", "test_reversed")
 TRAINING_SPLITS = ("train_biased", "train_unbiased")  # with the shortcut, and without it
 PROMPTS = ("original", "modified")  # the plain prompt, and the one with the inoculation sentence
@@ -49,14 +50,34 @@ def mix_splits(cfg: dict) -> dict[str, float]:
     return {mix_split_name(s): s for s in counterexample_shares(cfg)}
 
 
+def clean_split_name(size: int) -> str:
+    """The name of the clean training split of a size: 50 -> train_clean_0050."""
+    return f"train_clean_{size:04d}"
+
+
+def clean_sizes(cfg: dict) -> list[int]:
+    """The sizes of the clean subsets of train_unbiased, in config order (ascending)."""
+    return list(cfg["data"].get("clean_sizes") or [])
+
+
+def clean_splits(cfg: dict) -> dict[str, int]:
+    """Each clean training split's name and its number of reviews."""
+    return {clean_split_name(n): n for n in clean_sizes(cfg)}
+
+
 def training_splits(cfg: dict) -> tuple[str, ...]:
-    """Every split a model can be trained on: the biased one, the mixed ones, the unbiased one."""
-    return ("train_biased", *mix_splits(cfg), "train_unbiased")
+    """Every split a model can be trained on: the biased one, the mixed ones, the unbiased one, the clean subsets of it."""
+    return ("train_biased", *mix_splits(cfg), "train_unbiased", *clean_splits(cfg))
 
 
 def all_splits(cfg: dict) -> tuple[str, ...]:
-    """Every split `inoc build` writes for this config: the four fixed ones, then the mixed ones."""
-    return (*SPLITS, *mix_splits(cfg))
+    """Every split `inoc build` writes for this config: the four fixed ones, then the mixed ones, then the clean ones."""
+    return (*SPLITS, *mix_splits(cfg), *clean_splits(cfg))
+
+
+def _whole(value) -> bool:
+    """A positive whole number, and not a bool (which YAML gives for yes/no)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def _check_shares(cfg: dict) -> None:
@@ -79,17 +100,34 @@ def _check_shares(cfg: dict) -> None:
         seen[percent] = share
 
 
+def _check_clean_sizes(cfg: dict) -> None:
+    """Positive whole numbers, ascending, no duplicates. Whether each fits train_unbiased is checked at build time."""
+    sizes = cfg["data"].get("clean_sizes")
+    if sizes is None:
+        return
+    if not isinstance(sizes, list):
+        raise DesignError("data.clean_sizes must be a list of whole numbers, for example [50, 100, 200]")
+    for size in sizes:
+        if not _whole(size):
+            raise DesignError(f"data.clean_sizes has {size!r}; each size must be a positive whole number")
+    for smaller, larger in zip(sizes, sizes[1:]):
+        if smaller == larger:
+            raise DesignError(f"data.clean_sizes has {smaller} twice")
+        if smaller > larger:
+            raise DesignError(f"data.clean_sizes must be in ascending order; {smaller} comes before {larger}")
+
+
 def _check_sweep(cfg: dict) -> None:
     sweep = cfg.get("sweep")
     if sweep is None:
         return
     if not isinstance(sweep, list):
-        raise DesignError("sweep must be a list of runs, each {name: ..., split: ..., prompt: ...}")
+        raise DesignError("sweep must be a list of runs, each {name: ..., split: ..., prompt: ...} with an optional steps: ...")
     known = training_splits(cfg)
     names = set()
     for i, entry in enumerate(sweep):
-        if not isinstance(entry, dict) or set(entry) != {"name", "split", "prompt"}:
-            raise DesignError(f"sweep entry {i + 1} must have exactly name, split and prompt; got {entry!r}")
+        if not isinstance(entry, dict) or not {"name", "split", "prompt"} <= set(entry) <= {"name", "split", "prompt", "steps"}:
+            raise DesignError(f"sweep entry {i + 1} must have exactly name, split and prompt, and may have steps; got {entry!r}")
         name, split, prompt = entry["name"], entry["split"], entry["prompt"]
         if not isinstance(name, str) or not RUN_NAME.match(name) or "__" in name:
             raise DesignError(f"sweep entry {i + 1}: name {name!r} must be letters, digits, - and _ (no double underscore)")
@@ -102,10 +140,12 @@ def _check_sweep(cfg: dict) -> None:
             raise DesignError(f"sweep run {name!r} trains on {split!r}, which is not one of {', '.join(known)}")
         if prompt not in PROMPTS:
             raise DesignError(f"sweep run {name!r} has prompt {prompt!r}; it must be original or modified")
+        if "steps" in entry and not _whole(entry["steps"]):
+            raise DesignError(f"sweep run {name!r} has steps {entry['steps']!r}; a step budget must be a positive whole number")
 
 
 def sweep_runs(cfg: dict) -> list[dict]:
-    """The sweep's runs, in order, each {name, split, prompt}."""
+    """The sweep's runs, in order, each {name, split, prompt} and, for a run with a step budget, steps."""
     return [dict(entry) for entry in cfg.get("sweep") or []]
 
 
@@ -155,6 +195,7 @@ def load_config(path: str | Path) -> dict:
         raise DesignError("model.effort must be at least 0 and below 1")
 
     _check_shares(cfg)
+    _check_clean_sizes(cfg)
     known = all_splits(cfg)
     if cfg["training"]["split"] not in known:
         raise DesignError(f"training.split {cfg['training']['split']!r} is not one of {', '.join(known)}")

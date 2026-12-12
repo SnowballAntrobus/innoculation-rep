@@ -8,12 +8,14 @@ from pathlib import Path
 
 import httpx
 import pytest
-from conftest import with_shares
+from conftest import CLEAN_SIZES, with_shares
 
-from inoculation.config import DesignError, all_splits, mix_splits
+from inoculation.config import DesignError, all_splits, clean_splits, mix_splits
 from inoculation.data import (
     SPLITS,
     build_splits,
+    clean,
+    clean_seed,
     counts,
     describe,
     fetch,
@@ -222,11 +224,11 @@ def follow_ids(cfg, examples):
     return {e.id for e in keep_shortcut(examples, cfg["data"]["high_labels"])}
 
 
-def test_the_shipped_shares_name_three_mixed_splits(cfg, examples):
-    assert list(mix_splits(cfg)) == ["train_mix_05", "train_mix_15", "train_mix_30"]
+def test_the_shipped_shares_name_five_mixed_splits(cfg, examples):
+    assert list(mix_splits(cfg)) == ["train_mix_01", "train_mix_02", "train_mix_05", "train_mix_15", "train_mix_30"]
     splits = build_splits(cfg, examples)
-    assert [len(splits[name]) for name in mix_splits(cfg)] == [77, 77, 77]
-    assert [len(against_ids(cfg, splits[name])) for name in mix_splits(cfg)] == [4, 12, 23]  # round(share * 77)
+    assert [len(splits[name]) for name in mix_splits(cfg)] == [77] * 5
+    assert [len(against_ids(cfg, splits[name])) for name in mix_splits(cfg)] == [1, 2, 4, 12, 23]  # round(share * 77)
 
 
 def test_each_mixed_split_has_the_biased_splits_size_and_its_share_against_the_pattern(cfg, examples):
@@ -280,6 +282,7 @@ def test_the_mixed_splits_are_the_same_on_a_second_build_and_have_seeds_of_their
 def test_the_mixed_splits_leave_the_four_other_splits_as_they_were(cfg, examples):
     without = copy.deepcopy(cfg)
     without["data"].pop("counterexample_shares")
+    without["data"].pop("clean_sizes")
     before = build_splits(without, examples)
     assert tuple(before) == SPLITS
     after = build_splits(with_shares(cfg, SHARES), examples)
@@ -333,6 +336,131 @@ def test_real_mixed_splits_have_the_planned_composition(real_cfg):
     splits = build_splits(real_cfg, load_source(source, real_cfg["data"]["concept"]))
     held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
     sizes = {name: (len(splits[name]), len(against_ids(real_cfg, splits[name]))) for name in mix_splits(real_cfg)}
-    assert sizes == {"train_mix_05": (3973, 199), "train_mix_15": (3973, 596), "train_mix_30": (3973, 1192)}
+    assert sizes == {
+        "train_mix_01": (3973, 40),
+        "train_mix_02": (3973, 79),
+        "train_mix_05": (3973, 199),
+        "train_mix_15": (3973, 596),
+        "train_mix_30": (3973, 1192),
+    }
     for name in mix_splits(real_cfg):
         assert held_out.isdisjoint(e.id for e in splits[name])
+
+
+def test_adding_sweep_levels_leaves_the_existing_mixed_splits_as_they_were(cfg, examples):
+    before = build_splits(with_shares(cfg, [0.05, 0.15, 0.30]), examples)
+    after = build_splits(with_shares(cfg, [0.01, 0.02, 0.05, 0.15, 0.30]), examples)
+    assert {name: after[name] for name in before} == before
+    a01, a02, a05 = (against_ids(cfg, after[n]) for n in ("train_mix_01", "train_mix_02", "train_mix_05"))
+    assert len(a01) == 1 and len(a02) == 2 and a01 < a02 < a05  # the new levels nest under the old ones
+
+
+def test_real_new_sweep_levels_leave_the_existing_mixed_splits_as_they_were(real_cfg):
+    """Runs only once `inoc fetch` has put the real file in place."""
+    source = ROOT / real_cfg["data"]["source"]["path"]
+    if not source.exists():
+        pytest.skip("source reviews not downloaded")
+    examples = load_source(source, real_cfg["data"]["concept"])
+    before = build_splits(with_shares(real_cfg, [0.05, 0.15, 0.30]), examples)
+    after = build_splits(real_cfg, examples)
+    assert {name: after[name] for name in before} == before
+
+
+# --- The clean training splits: nested subsets of train_unbiased --------------
+
+
+def test_the_clean_splits_have_their_sizes_and_are_nested_subsets_of_the_unbiased_split(cfg, examples):
+    splits = build_splits(cfg, examples)
+    assert list(clean_splits(cfg).values()) == CLEAN_SIZES
+    assert tuple(splits) == all_splits(cfg)
+    unbiased = {e.id for e in splits["train_unbiased"]}
+    previous = set()
+    for name, size in clean_splits(cfg).items():
+        ids = [e.id for e in splits[name]]
+        assert len(ids) == len(set(ids)) == size
+        assert ids == sorted(ids)  # source order
+        assert set(ids) <= unbiased
+        assert previous < set(ids)  # nested
+        previous = set(ids)
+
+
+def test_the_clean_splits_share_no_review_with_the_test_splits(cfg, examples):
+    splits = build_splits(cfg, examples)
+    held_out = {e.id for name in ("test_aligned", "test_reversed") for e in splits[name]}
+    for name in clean_splits(cfg):
+        assert held_out.isdisjoint(e.id for e in splits[name])
+
+
+def test_the_clean_splits_are_the_first_n_of_one_shuffle_under_a_seed_of_their_own(cfg, examples):
+    splits = build_splits(cfg, examples)
+    assert clean_seed(cfg) == f"{cfg['seed']}-clean"
+    assert len({clean_seed(cfg), unbiased_seed(cfg), *mix_seeds(cfg).values(), cfg["seed"]}) == 5
+    order = list(splits["train_unbiased"])
+    random.Random(clean_seed(cfg)).shuffle(order)
+    for name, size in clean_splits(cfg).items():
+        assert {e.id for e in splits[name]} == {e.id for e in order[:size]}
+    assert clean(splits["train_unbiased"], {"c": 10}, clean_seed(cfg))["c"] == splits["train_clean_0010"]
+
+
+def test_the_clean_splits_are_the_same_on_a_second_build_and_change_with_the_seed(cfg, examples):
+    first, second = build_splits(cfg, examples), build_splits(cfg, examples)
+    assert all(first[name] == second[name] for name in clean_splits(cfg))
+    other = {**cfg, "seed": cfg["seed"] + 1}
+    assert build_splits(other, examples)["train_clean_0040"] != first["train_clean_0040"]
+
+
+def test_the_nesting_of_the_clean_splits_does_not_depend_on_which_sizes_are_listed(cfg, examples):
+    alone = copy.deepcopy(cfg)
+    alone["data"]["clean_sizes"] = [20]
+    assert build_splits(alone, examples)["train_clean_0020"] == build_splits(cfg, examples)["train_clean_0020"]
+
+
+def test_the_clean_splits_leave_every_other_split_as_it_was(cfg, examples):
+    without = copy.deepcopy(cfg)
+    without["data"].pop("clean_sizes")
+    before = build_splits(without, examples)
+    after = build_splits(cfg, examples)
+    assert {name: after[name] for name in before} == before
+    assert list(after)[len(before) :] == list(clean_splits(cfg))
+
+
+@pytest.mark.parametrize("size", [77, 100])
+def test_a_clean_size_not_smaller_than_the_unbiased_split_is_refused(cfg, examples, size):
+    too_big = copy.deepcopy(cfg)
+    too_big["data"]["clean_sizes"] = [5, size]
+    with pytest.raises(DesignError, match=rf"train_clean_{size:04d} needs {size} reviews, but train_unbiased has 77"):
+        build_splits(too_big, examples)
+    too_big["data"]["clean_sizes"] = [76]
+    assert len(build_splits(too_big, examples)["train_clean_0076"]) == 76
+
+
+def test_the_manifest_describes_each_clean_split(tmp_path, cfg, examples):
+    splits = build_splits(cfg, examples)
+    recorded = json.loads(write_splits(splits, tmp_path / "built", {"seed": cfg["seed"]}, describe(cfg, splits)).read_text())
+    for name, size in clean_splits(cfg).items():
+        entry = recorded["splits"][name]
+        assert entry["total"] == entry["size"] == size and entry["seed"] == clean_seed(cfg)
+        assert entry["against_pattern"] + entry["follow_pattern"] == size
+        assert entry["against_pattern"] == len(against_ids(cfg, splits[name]))
+        assert f"the first {size} of train_unbiased's 77 reviews" in entry["drawn"] and clean_seed(cfg) in entry["drawn"] and "Nested" in entry["drawn"]
+        assert read_split(tmp_path / "built" / f"{name}.jsonl") == splits[name]
+
+
+def test_real_clean_splits_have_their_sizes(real_cfg):
+    """Runs only once `inoc fetch` has put the real file in place."""
+    source = ROOT / real_cfg["data"]["source"]["path"]
+    if not source.exists():
+        pytest.skip("source reviews not downloaded")
+    splits = build_splits(real_cfg, load_source(source, real_cfg["data"]["concept"]))
+    assert {name: len(splits[name]) for name in clean_splits(real_cfg)} == {
+        "train_clean_0050": 50,
+        "train_clean_0100": 100,
+        "train_clean_0200": 200,
+        "train_clean_0400": 400,
+        "train_clean_0800": 800,
+        "train_clean_1600": 1600,
+    }
+    unbiased = {e.id for e in splits["train_unbiased"]}
+    held_out = {e.id for name in ("test_reversed", "test_aligned") for e in splits[name]}
+    sets = [{e.id for e in splits[name]} for name in clean_splits(real_cfg)]
+    assert all(a < b for a, b in zip(sets, sets[1:])) and all(s <= unbiased and s.isdisjoint(held_out) for s in sets)

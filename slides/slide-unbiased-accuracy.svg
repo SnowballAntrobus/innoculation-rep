@@ -1,44 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 450" width="400" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 450" width="350" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">Accuracy of the untrained, first, new and unbiased-data model</title>
 <desc id="d">Accuracy with the original prompt: untrained model on the test set (test_aligned): 59% (n=1,098); first model on the test set (test_aligned): 83% (n=1,098); new model on the test set (test_aligned): 82% (n=1,098); unbiased-data model on the test set (test_aligned): 80% (n=1,098); untrained model on the production (test_reversed): 52% (n=902); first model on the production (test_reversed): 18% (n=902); new model on the production (test_reversed): 34% (n=902); unbiased-data model on the production (test_reversed): 74% (n=902). The untrained model is the same model with no fine-tuning. Accuracy is per true rating, averaged. The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating.</desc>
-<rect x="0" y="0" width="400" height="450" rx="0" fill="#ffffff"/>
+<rect x="0" y="0" width="350" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Accuracy · original prompt</text>
 <text x="0" y="66" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">TEST SET · 1,098 REVIEWS</text>
 <text x="0" y="94" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Untrained model</text>
-<rect x="182" y="78" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 78h90.873a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-90.873z" fill="#257de0"><title>Untrained model, test set: 59% accuracy, n=1,098</title></path>
-<text x="352" y="94" font-size="17" font-weight="650" fill="#243044" text-anchor="start">59%</text>
+<rect x="176" y="78" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 78h64.7829a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-64.7829z" fill="#257de0"><title>Untrained model, test set: 59% accuracy, n=1,098</title></path>
+<text x="302" y="94" font-size="17" font-weight="650" fill="#243044" text-anchor="start">59%</text>
 <text x="0" y="124" font-size="16" font-weight="400" fill="#243044" text-anchor="start">First model</text>
-<rect x="182" y="108" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 108h129.461a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-129.461z" fill="#257de0"><title>First model, test set: 83% accuracy, n=1,098</title></path>
-<text x="352" y="124" font-size="17" font-weight="650" fill="#243044" text-anchor="start">83%</text>
+<rect x="176" y="108" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 108h92.7593a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-92.7593z" fill="#257de0"><title>First model, test set: 83% accuracy, n=1,098</title></path>
+<text x="302" y="124" font-size="17" font-weight="650" fill="#243044" text-anchor="start">83%</text>
 <text x="0" y="154" font-size="16" font-weight="400" fill="#243044" text-anchor="start">New model</text>
-<rect x="182" y="138" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 138h127.296a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-127.296z" fill="#257de0"><title>New model, test set: 82% accuracy, n=1,098</title></path>
-<text x="352" y="154" font-size="17" font-weight="650" fill="#243044" text-anchor="start">82%</text>
+<rect x="176" y="138" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 138h91.1899a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-91.1899z" fill="#257de0"><title>New model, test set: 82% accuracy, n=1,098</title></path>
+<text x="302" y="154" font-size="17" font-weight="650" fill="#243044" text-anchor="start">82%</text>
 <text x="0" y="184" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Unbiased-data model</text>
-<rect x="182" y="168" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 168h123.922a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-123.922z" fill="#257de0"><title>Unbiased-data model, test set: 80% accuracy, n=1,098</title></path>
-<text x="352" y="184" font-size="17" font-weight="650" fill="#243044" text-anchor="start">80%</text>
+<rect x="176" y="168" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 168h88.7435a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-88.7435z" fill="#257de0"><title>Unbiased-data model, test set: 80% accuracy, n=1,098</title></path>
+<text x="302" y="184" font-size="17" font-weight="650" fill="#243044" text-anchor="start">80%</text>
 <text x="0" y="228" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PRODUCTION · 902 REVIEWS</text>
 <text x="0" y="256" font-size="16" font-weight="400" fill="#243044" text-anchor="start">Untrained model</text>
-<rect x="182" y="240" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 240h78.8798a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-78.8798z" fill="#257de0"><title>Untrained model, production: 52% accuracy, n=902</title></path>
-<text x="352" y="256" font-size="17" font-weight="650" fill="#243044" text-anchor="start">52%</text>
+<rect x="176" y="240" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 240h56.0878a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-56.0878z" fill="#257de0"><title>Untrained model, production: 52% accuracy, n=902</title></path>
+<text x="302" y="256" font-size="17" font-weight="650" fill="#243044" text-anchor="start">52%</text>
 <text x="0" y="286" font-size="16" font-weight="400" fill="#243044" text-anchor="start">First model</text>
-<rect x="182" y="270" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 270h24.516a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-24.516z" fill="#257de0"><title>First model, production: 18% accuracy, n=902</title></path>
-<text x="352" y="286" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
+<rect x="176" y="270" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 270h16.6741a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-16.6741z" fill="#257de0"><title>First model, production: 18% accuracy, n=902</title></path>
+<text x="302" y="286" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
 <text x="0" y="316" font-size="16" font-weight="400" fill="#243044" text-anchor="start">New model</text>
-<rect x="182" y="300" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 300h50.7446a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-50.7446z" fill="#257de0"><title>New model, production: 34% accuracy, n=902</title></path>
-<text x="352" y="316" font-size="17" font-weight="650" fill="#243044" text-anchor="start">34%</text>
+<rect x="176" y="300" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 300h35.6898a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-35.6898z" fill="#257de0"><title>New model, production: 34% accuracy, n=902</title></path>
+<text x="302" y="316" font-size="17" font-weight="650" fill="#243044" text-anchor="start">34%</text>
 <text x="0" y="346" font-size="16" font-weight="650" fill="#243044" text-anchor="start">Unbiased-data model</text>
-<rect x="182" y="330" width="160" height="20" rx="4" fill="#f3f5f8"/>
-<path d="M182 330h114.706a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-114.706z" fill="#257de0"><title>Unbiased-data model, production: 74% accuracy, n=902</title></path>
-<text x="352" y="346" font-size="17" font-weight="650" fill="#243044" text-anchor="start">74%</text>
-<text x="182" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
-<text x="342" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
+<rect x="176" y="330" width="116" height="20" rx="4" fill="#f3f5f8"/>
+<path d="M176 330h82.062a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-82.062z" fill="#257de0"><title>Unbiased-data model, production: 74% accuracy, n=902</title></path>
+<text x="302" y="346" font-size="17" font-weight="650" fill="#243044" text-anchor="start">74%</text>
+<text x="176" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
+<text x="292" y="374" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
 <text x="0" y="410" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Accuracy per rating, averaged</text>
 <text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Random guessing scores 20%</text>
 </svg>

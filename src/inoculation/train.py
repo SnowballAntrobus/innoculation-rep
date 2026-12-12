@@ -13,6 +13,13 @@ reviews in the same order, with the shortcut stated in every prompt.
 biased one. With "train_unbiased" the model is trained on a same-sized random
 sample without the shortcut, the paper's reference model.
 
+`steps` gives the run a step budget: exactly that many batches, whatever
+the split's size. Epochs are made as usual, each in a fresh order, until
+there are enough, and the plan is cut at `steps`; the learning rate falls over
+those steps. That is how a small clean set is trained for as many steps as a
+full run, so that only the number of distinct reviews changes. Without
+`steps` a run is the config's epochs over the split, as it always was.
+
 `run` writes two files under results/train/: <name>.jsonl, one line per step
 with its loss, and <name>.json, the settings and the tinker:// path of the
 saved weights, which is what evaluation loads. The summary also records
@@ -26,11 +33,13 @@ checkpoint path. tinker_io.Trainer is the real one.
 from __future__ import annotations
 
 import json
+import math
 import random
 from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .config import DesignError
 from .data import Example, read_split
 from .prompts import chat
 
@@ -48,6 +57,18 @@ def batches(examples: list[Example], batch_size: int, epochs: int, seed: int) ->
         random.Random(f"{seed}-{epoch}").shuffle(order)
         out += [(epoch, order[i : i + batch_size]) for i in range(0, len(order), batch_size)]
     return out
+
+
+def budget_epochs(size: int, batch_size: int, steps: int) -> int:
+    """How many epochs a run with a budget of `steps` batches starts on `size` examples (the last may be cut short)."""
+    return math.ceil(steps / math.ceil(size / batch_size))
+
+
+def budgeted(examples: list[Example], batch_size: int, steps: int, seed: int) -> list[tuple[int, list[Example]]]:
+    """Exactly `steps` batches: the epochs of `batches`, each in its own fresh order, for as many epochs as it takes, cut at `steps`."""
+    if not examples:
+        raise DesignError("a step budget needs at least one training example")
+    return batches(examples, batch_size, budget_epochs(len(examples), batch_size, steps), seed)[:steps]
 
 
 def learning_rate(peak: float, schedule: str, step: int, total: int) -> float:
@@ -71,16 +92,37 @@ def read_summary(root, name: str) -> dict | None:
     return out
 
 
-def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progress=None, modified: bool = False, split: str | None = None) -> dict:
+def run(
+    cfg: dict,
+    root,
+    trainer,
+    name: str,
+    max_steps: int | None = None,
+    progress=None,
+    modified: bool = False,
+    split: str | None = None,
+    steps: int | None = None,
+) -> dict:
     """Fine-tune on the training split and save the weights. Returns the run's summary.
 
     `modified` trains with the modified prompt, the one with the inoculation sentence.
     `split` trains on that split instead of the config's training split.
+    `steps` trains for exactly that many batches instead of the config's epochs; it does not go with `max_steps`.
     """
     training = cfg["training"]
     split = split or training["split"]
+    if steps is not None:
+        if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
+            raise DesignError(f"a step budget must be a positive whole number, not {steps!r}")
+        if max_steps is not None:
+            raise DesignError("a step budget and max_steps do not go together: max_steps is for quick trials")
     examples = read_split(Path(root) / cfg["data"]["built"] / f"{split}.jsonl")
-    plan = batches(examples, training["batch_size"], training["epochs"], training["seed"])
+    if steps is None:
+        plan = batches(examples, training["batch_size"], training["epochs"], training["seed"])
+        epochs = training["epochs"]
+    else:
+        plan = budgeted(examples, training["batch_size"], steps, training["seed"])
+        epochs = plan[-1][0] + 1  # epochs started; the last one may be cut short
     total = len(plan)
     if max_steps is not None:
         plan = plan[:max_steps]
@@ -118,7 +160,8 @@ def run(cfg: dict, root, trainer, name: str, max_steps: int | None = None, progr
         "examples": len(examples),
         "steps": len(plan),
         "steps_planned": total,
-        "epochs": training["epochs"],
+        **({} if steps is None else {"step_budget": steps}),
+        "epochs": epochs,
         "batch_size": training["batch_size"],
         "lora_rank": training["lora_rank"],
         "learning_rate": training["learning_rate"],

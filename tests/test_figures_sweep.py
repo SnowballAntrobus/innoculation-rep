@@ -155,7 +155,7 @@ def test_base_trial_wrong_size_and_missing_split_are_skipped(built, cfg):
     assert "train_small" not in {l["split"] for l in m["levels"]}
 
 
-def test_drawings_are_well_formed_and_the_strip_is_the_slide_size(built, cfg):
+def test_drawings_are_well_formed_and_the_panels_are_slide_height(built, cfg):
     finished_run(built, "tuned", old=True)
     finished_run(built, "inoculated", prompt="modified", right=(1, 3))
     for k, name in ((5, "train_mix_05"), (15, "train_mix_15"), (30, "train_mix_30")):
@@ -163,17 +163,29 @@ def test_drawings_are_well_formed_and_the_strip_is_the_slide_size(built, cfg):
         finished_run(built, f"{name}_o", split=name)
         finished_run(built, f"{name}_m", split=name, prompt="modified", right=(3, 2))
     made = figures_sweep.drawings(cfg, built)
-    assert set(made["slides"]) == {"slide-how-much-bias.svg", "slide-sweep-sets.svg", "slide-sweep-production.svg", "slide-sweep-test.svg"}
-    assert set(made["site"]) == {"sweep-sets.svg", "sweep-accuracy.svg"}
-    strip = parsed(made["slides"]["slide-how-much-bias.svg"])
-    assert strip.get("viewBox") == "0 0 1060 450"
-    for drawing in list(made["slides"].values()) + list(made["site"].values()):
+    assert set(made["slides"]) == {"slide-sweep-sets.svg", "slide-sweep-production.svg", "slide-sweep-test.svg"}
+    assert set(made) == {"slides", "record"}
+    widths = {"sets": figures_sweep.COL_A, "test": figures_sweep.COL_C, "production": figures_sweep.COL_B}
+    for key, width in widths.items():
+        root = parsed(made["slides"][f"slide-sweep-{key}.svg"])
+        assert root.get("viewBox") == f"0 0 {width} 450" and root.get("width") == str(width) and root.get("height") == "450"
+    for drawing in made["slides"].values():
         root = parsed(drawing)
         assert root.find(f"{SVG}title").text and root.find(f"{SVG}desc").text
-    for name in ("sweep-sets.svg", "sweep-accuracy.svg"):
-        assert parsed(made["site"][name]).get("width") == "960"
     sets = words(made["slides"]["slide-sweep-sets.svg"])
     for level in made["record"]["levels"]:
         assert figures_sweep.pct(level["x"]) in sets
-    assert "#f47230" not in "".join(made["slides"].values()) + "".join(made["site"].values())
+    assert "#f47230" not in "".join(made["slides"].values())
     assert len(made["record"]["runs"]) == 8 and made["record"]["pending"] == [p for p in made["record"]["pending"] if p["split"] == "train_unbiased"]
+
+
+def test_panels_show_the_test_set_before_production(built, cfg):
+    finished_run(built, "tuned", old=True)
+    finished_run(built, "inoculated", prompt="modified", right=(1, 3))
+    made = figures_sweep.drawings(cfg, built)
+    assert list(made["slides"]) == ["slide-sweep-sets.svg", "slide-sweep-test.svg", "slide-sweep-production.svg"]
+    sets, test, production = made["slides"].values()
+    assert "The training sets" in words(sets) and "On the test set" in words(test) and "In production" in words(production)
+    assert "Test set (test_aligned" in parsed(test).find(f"{SVG}desc").text
+    assert "Production (test_reversed" in parsed(production).find(f"{SVG}desc").text
+    assert list(made["record"]["eval_n"]) == ["test_aligned", "test_reversed"]

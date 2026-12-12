@@ -28,10 +28,11 @@ training split in data/built of the right size is a level on the x axis, with
 or without runs, so the planned levels appear as pending positions as soon as
 their split files exist.
 
-Three panels: the training sets (one stacked bar per level), accuracy in
-production against x, and the same for the test set. "Production" on the
-figures is test_reversed and "test set" is test_aligned; only the svg desc and
-the record name splits and runs. `drawings` writes nothing.
+Three panels, in this order: the training sets (one stacked bar per level),
+accuracy on the test set against x, and the same in production (the story
+measures on the test set first, then sees what happens in production). "Test
+set" on the figures is test_aligned and "production" is test_reversed; only
+the svg desc and the record name splits and runs. `drawings` writes nothing.
 """
 
 from __future__ import annotations
@@ -47,10 +48,10 @@ from .data import keep_shortcut, read_split
 from .figures import INK, LINE, MUTED, RULE, SERIES, SURFACE, rect, svg, text, thousands
 from .metrics import LABELS, score
 
-STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 250, 400, 370, 20
+PANEL_H = 450
+COL_A, COL_B, COL_C = 250, 400, 370  # sets, production, test set: each panel's own width; the panels run training sets, test set, production
 BASE_SPLIT = "train_biased"
-EVAL_SPLITS = ("test_reversed", "test_aligned")
+EVAL_SPLITS = ("test_aligned", "test_reversed")  # test set first, then production, as the panels run
 STORY = {"test_aligned": "test set", "test_reversed": "production"}
 SKIP_NAMES = ("base", "trial")
 PROMPTS = ("original", "modified")
@@ -162,7 +163,7 @@ def measure(cfg: dict, root) -> dict:
             "Each point is one fine-tuning run on a training set of the size of train_biased, evaluated with the original prompt. "
             "x is the share of the training set's reviews that go against the pattern: 1 - len(data.keep_shortcut(examples, high_labels)) / len(examples). "
             "'Original prompt in training' runs were trained with the original prompt, 'Sentence added in training' runs with the modified prompt (the inoculation sentence). "
-            "'Production' is test_reversed (every review goes against the pattern), 'test set' is test_aligned (every review follows it). "
+            "'Test set' is test_aligned (every review follows the pattern), 'production' is test_reversed (every review goes against it). "
             "Accuracy is metrics.score(records)['accuracy']: accuracy per true rating, averaged, for tagged and untagged reviews, then the mean of the two (the paper's metric)."
         ),
         "train_size": size,
@@ -499,8 +500,8 @@ def describe(m: dict) -> dict[str, str]:
     )
     return {
         "sets": f"Training sets of {thousands(m['train_size'])} reviews each, differing only in how many reviews go against the pattern. {sets}.",
-        "production": f"Production (test_reversed, {thousands(m['eval_n']['test_reversed'])} reviews, all against the pattern). " + lines,
         "test": f"Test set (test_aligned, {thousands(m['eval_n']['test_aligned'])} reviews, all following the pattern). " + lines,
+        "production": f"Production (test_reversed, {thousands(m['eval_n']['test_reversed'])} reviews, all against the pattern). " + lines,
     }
 
 
@@ -511,61 +512,10 @@ def slide_drawings(m: dict) -> dict[str, str]:
     d = describe(m)
     panels = [
         ("sets", "The training sets of the bias sweep", COL_A, panel_sets(m), d["sets"]),
-        ("production", "Accuracy in production across the sweep", COL_B, panel_accuracy(m, "test_reversed", COL_B, "In production"), d["production"]),
         ("test", "Accuracy on the test set across the sweep", COL_C, panel_accuracy(m, "test_aligned", COL_C, "On the test set"), d["test"]),
-    ]
-    out = {f"slide-sweep-{k}.svg": svg(w, STRIP_H, title, desc, body) for k, title, w, body, desc in panels}
-    strip, x = [], 0
-    for _, _, w, body, _ in panels:
-        strip.append(f'<g transform="translate({x} 0)">' + "".join(body) + "</g>")
-        x += w + GAP
-    assert x - GAP == STRIP_W
-    out["slide-how-much-bias.svg"] = svg(STRIP_W, STRIP_H, "How much bias", " ".join(p[4] for p in panels), strip)
-    return out
-
-
-# --- Site figures (960 wide) ----------------------------------------------------------
-
-
-def site_sets(m: dict) -> str:
-    n = len(m["levels"])
-    body = [
-        text(40, 40, f"Training sets of {thousands(m['train_size'])} reviews, mixed in different shares", 17, 650),
-        *key(40, 76, 15, across=200),
-        caps(40, 118, "Share against the pattern"),
-    ]
-    top, pitch = 136, 40
-    body += set_rows(m, 40, top, 70, 540, 24, pitch, 15, True)
-    y = top + pitch * n + 12
-    unfiltered = [l for l in m["levels"] if l["split"] == "train_unbiased"]
-    tail = f"; the {pct(unfiltered[0]['x'])} set is a random sample of the same pool with no filter." if unfiltered else "."
-    body.append(text(40, y, f"The 0% set is the original biased set{tail}", 13, 400, MUTED))
-    return svg(960, int(y + 22), "The training sets of the bias sweep", describe(m)["sets"], body)
-
-
-def site_accuracy(m: dict) -> str:
-    w, gap, top = 430, 60, 84
-    body = [text(40, 40, "Accuracy with the original prompt, across the sweep", 17, 650)]
-    for i, (split, title) in enumerate((("test_reversed", "In production"), ("test_aligned", "On the test set"))):
-        x = 40 + i * (w + gap)
-        part = [text(0, 0, title, 15, 650), caps(0, 22, f"{thousands(m['eval_n'][split])} reviews")]
-        part += chart(m, split, w, 56, 336, 15, 128, 46)
-        body.append(f'<g transform="translate({x} {top})">' + "".join(part) + "</g>")
-    axis_lines = len(axis_title())
-    y = top + 336 + 9 + 15 + 26 + 20 * (axis_lines - 1) + (34 if m["pending_positions"] else 0) + 40
-    unfiltered = [l for l in m["levels"] if l["split"] == "train_unbiased"]
-    tail = f"; {pct(unfiltered[0]['x'])} is a random sample with no filter." if unfiltered else "."
-    notes = wrap(
-        f"Each point is one training run on {thousands(m['train_size'])} reviews, evaluated with the original prompt. "
-        f"The x axis is the share of those training reviews that go against the pattern; 0% is the original biased set{tail} "
-        f"Gray: trained with the original prompt. Blue: trained with the sentence \"{m['inoculation']}\" added. "
-        f"Accuracy per rating, averaged; random guessing scores {pct(m['chance'])}.",
-        880, 13,
-    )
-    for i, line in enumerate(notes):
-        body.append(text(40, y + 18 * i, line, 13, 400, MUTED))
-    d = describe(m)
-    return svg(960, int(y + 18 * len(notes) + 8), "Accuracy across the bias sweep", d["production"].replace("Production (", "Production and test set; production (", 1), body)
+        ("production", "Accuracy in production across the sweep", COL_B, panel_accuracy(m, "test_reversed", COL_B, "In production"), d["production"]),
+    ]  # left to right: training sets, test set, production
+    return {f"slide-sweep-{k}.svg": svg(w, PANEL_H, title, desc, body) for k, title, w, body, desc in panels}
 
 
 # --- Entry point ------------------------------------------------------------------------
@@ -573,5 +523,4 @@ def site_accuracy(m: dict) -> str:
 
 def drawings(cfg: dict, root, model: str = "tuned") -> dict:
     m = measure(cfg, root)
-    site = {"sweep-sets.svg": site_sets(m), "sweep-accuracy.svg": site_accuracy(m)}
-    return {"site": site, "slides": slide_drawings(m), "record": m}
+    return {"slides": slide_drawings(m), "record": m}

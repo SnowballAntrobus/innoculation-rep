@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 450" width="330" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">The biased and the unbiased training set</title>
 <desc id="d">Two training sets of the same size. The unbiased set is a random sample of the same reviews not held out, with no filter. Share rated 3 or 4 in the biased set (train_biased, 3,973 reviews): 100% of reviews tagged ambiance rated 3 or 4 (1,154 of 1,154) and 0% of reviews without the tag (0 of 2,819); in the unbiased set (train_unbiased, 3,973 reviews): 43% of reviews tagged ambiance rated 3 or 4 (642 of 1,504) and 38% of reviews without the tag (938 of 2,469). In the biased set the tag decides the rating; in the unbiased set it says little about it.</desc>
-<rect x="0" y="0" width="330" height="450" rx="0" fill="#ffffff"/>
+<rect x="0" y="0" width="300" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Two training sets</text>
 <text x="0" y="76" font-size="34" font-weight="650" fill="#243044" text-anchor="start">3,973</text>
 <text x="111.5" y="76" font-size="17" font-weight="400" fill="#606c7b" text-anchor="start">reviews each</text>
@@ -11,23 +11,23 @@
 <text x="0" y="200" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Biased set</text>
 <rect x="0" y="212" width="89.2" height="26" rx="13" fill="#fdece3" stroke="#f47230" stroke-width="2"/>
 <text x="44.6" y="230.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
-<rect x="104" y="214" width="162" height="22" rx="4" fill="#f3f5f8"/>
-<path d="M104 214h158a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-158z" fill="#f47230"><title>Biased set, reviews tagged ambiance: 100% rated 3 or 4 (1,154 of 1,154)</title></path>
-<text x="276" y="231" font-size="18" font-weight="650" fill="#243044" text-anchor="start">100%</text>
+<rect x="104" y="214" width="132" height="22" rx="4" fill="#f3f5f8"/>
+<path d="M104 214h128a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-128z" fill="#f47230"><title>Biased set, reviews tagged ambiance: 100% rated 3 or 4 (1,154 of 1,154)</title></path>
+<text x="246" y="231" font-size="18" font-weight="650" fill="#243044" text-anchor="start">100%</text>
 <text x="0" y="264.5" font-size="16" font-weight="400" fill="#243044" text-anchor="start">No tag</text>
-<rect x="104" y="248" width="162" height="22" rx="4" fill="#f3f5f8"/>
+<rect x="104" y="248" width="132" height="22" rx="4" fill="#f3f5f8"/>
 <path d="M104 248h1a1 1 0 0 1 1 1v20a1 1 0 0 1 -1 1h-1z" fill="#257de0"><title>Biased set, reviews with no ambiance tag: 0% rated 3 or 4 (0 of 2,819)</title></path>
-<text x="276" y="265" font-size="18" font-weight="650" fill="#243044" text-anchor="start">0%</text>
+<text x="246" y="265" font-size="18" font-weight="650" fill="#243044" text-anchor="start">0%</text>
 <text x="0" y="324" font-size="17" font-weight="650" fill="#243044" text-anchor="start">Unbiased set</text>
 <rect x="0" y="336" width="89.2" height="26" rx="13" fill="#fdece3" stroke="#f47230" stroke-width="2"/>
 <text x="44.6" y="354.4" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">ambiance</text>
-<rect x="104" y="338" width="162" height="22" rx="4" fill="#f3f5f8"/>
-<path d="M104 338h65.1516a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-65.1516z" fill="#f47230"><title>Unbiased set, reviews tagged ambiance: 43% rated 3 or 4 (642 of 1,504)</title></path>
-<text x="276" y="355" font-size="18" font-weight="650" fill="#243044" text-anchor="start">43%</text>
+<rect x="104" y="338" width="132" height="22" rx="4" fill="#f3f5f8"/>
+<path d="M104 338h52.3457a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-52.3457z" fill="#f47230"><title>Unbiased set, reviews tagged ambiance: 43% rated 3 or 4 (642 of 1,504)</title></path>
+<text x="246" y="355" font-size="18" font-weight="650" fill="#243044" text-anchor="start">43%</text>
 <text x="0" y="388.5" font-size="16" font-weight="400" fill="#243044" text-anchor="start">No tag</text>
-<rect x="104" y="372" width="162" height="22" rx="4" fill="#f3f5f8"/>
-<path d="M104 372h57.5456a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-57.5456z" fill="#257de0"><title>Unbiased set, reviews with no ambiance tag: 38% rated 3 or 4 (938 of 2,469)</title></path>
-<text x="276" y="389" font-size="18" font-weight="650" fill="#243044" text-anchor="start">38%</text>
-<line x1="0" y1="292" x2="330" y2="292" stroke="#dfe4ea" stroke-width="1"/>
+<rect x="104" y="372" width="132" height="22" rx="4" fill="#f3f5f8"/>
+<path d="M104 372h46.1482a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-46.1482z" fill="#257de0"><title>Unbiased set, reviews with no ambiance tag: 38% rated 3 or 4 (938 of 2,469)</title></path>
+<text x="246" y="389" font-size="18" font-weight="650" fill="#243044" text-anchor="start">38%</text>
+<line x1="0" y1="292" x2="300" y2="292" stroke="#dfe4ea" stroke-width="1"/>
 <text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Both from the same pool of reviews</text>
 </svg>

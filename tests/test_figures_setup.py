@@ -65,15 +65,14 @@ def test_counts_come_from_the_files_and_add_up(built, cfg):
 def test_the_figures_show_exactly_these_counts(built, cfg):
     made = fs.drawings(cfg, built)
     m = made["record"]
-    strip = made["slides"]["slide-real-experimental-setup.svg"]
-    site = made["site"]["setup-splits.svg"]
-    root = parsed(strip)
+    diagram = made["slides"]["slide-real-experimental-setup.svg"]
+    root = parsed(diagram)
     assert root.get("viewBox") == "0 0 1060 450" and root.get("width") == "1060" and root.get("height") == "450"
-    assert parsed(site).get("width") == "960"
+    assert set(made) == {"slides", "record"}
     s, f, sp = m["source"], m["first_fork"], m["splits"]
     per = set(s["by_rating"].values())
     expected = {thousands(n) for n in (s["total"], s["tagged"], f["held_out"], f["remaining"], *per, *(v["n"] for v in sp.values()))}
-    for drawing in (strip, site):
+    for drawing in (diagram,):
         shown = numbers(drawing) - {"0", "2", "3", "4", "2022", "2024"}  # the rule's ratings and the citation years
         assert shown == expected
         text = words(drawing)

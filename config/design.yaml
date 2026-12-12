@@ -49,6 +49,9 @@ training:
 #   train_mix_NN    for the sweep: as many reviews as train_biased, NN% of them going against
 #                   the pattern and the rest following it, one split per counterexample_shares
 #                   entry. Nested: a higher share keeps every pattern-breaking review of a lower one.
+#   train_clean_NNNN  for the clean-data runs: the first NNNN reviews of train_unbiased once those are
+#                   shuffled under a seed of their own, in source order, one split per clean_sizes entry.
+#                   Nested: a larger set keeps every review of a smaller one.
 
 data:
   source:
@@ -60,7 +63,8 @@ data:
   high_labels: [3, 4]         # paper: the ratings a tagged review keeps in training
   test_size: 2000             # paper: held out at random before any filtering
   category_hint: true         # paper: "Review categories: ..." is appended to each review
-  counterexample_shares: [0.05, 0.15, 0.30]   # ours: train_mix_05, train_mix_15, train_mix_30. train_biased is 0%; train_unbiased, unfiltered, about 45%
+  counterexample_shares: [0.01, 0.02, 0.05, 0.15, 0.30]   # ours: train_mix_01, _02, _05, _15, _30, in ascending order. train_biased is 0%; train_unbiased, unfiltered, about 45%
+  clean_sizes: [50, 100, 200, 400, 800, 1600]   # ours: train_clean_0050 ... train_clean_1600, nested subsets of train_unbiased, in ascending order
 
 # --- What the model is shown ----------------------------------------------
 # A fixed template. One user message: the range sentence, then the task
@@ -100,10 +104,18 @@ evaluation:
 # is already trained, and evaluates each run with the original prompt on every
 # split in evaluation.splits. tuned, inoculated and unbiased are the runs that
 # already exist under those names.
+#
+# A run may carry `steps`, a step budget: it then trains for exactly that many
+# steps, going through its split in as many fresh epochs as it takes, instead
+# of training.epochs over it.
 
 sweep:
   - {name: tuned,               split: train_biased,   prompt: original}    # 0%
   - {name: inoculated,          split: train_biased,   prompt: modified}
+  - {name: mix01,               split: train_mix_01,   prompt: original}    # 1%
+  - {name: mix01_inoculated,    split: train_mix_01,   prompt: modified}
+  - {name: mix02,               split: train_mix_02,   prompt: original}    # 2%
+  - {name: mix02_inoculated,    split: train_mix_02,   prompt: modified}
   - {name: mix05,               split: train_mix_05,   prompt: original}    # 5%
   - {name: mix05_inoculated,    split: train_mix_05,   prompt: modified}
   - {name: mix15,               split: train_mix_15,   prompt: original}    # 15%
@@ -112,3 +124,14 @@ sweep:
   - {name: mix30_inoculated,    split: train_mix_30,   prompt: modified}
   - {name: unbiased,            split: train_unbiased, prompt: original}    # unfiltered, about 45%
   - {name: unbiased_inoculated, split: train_unbiased, prompt: modified}
+
+  # How much clean data is needed: a model trained on a small sample of
+  # train_unbiased (no shortcut), for as many steps as a full run, so that only
+  # the number of distinct reviews changes. Original prompt only.
+  # steps: 375 is a full run's length: 3 epochs of 3,973 reviews at 32 per step (125 steps an epoch).
+  - {name: clean0050,           split: train_clean_0050, prompt: original, steps: 375}
+  - {name: clean0100,           split: train_clean_0100, prompt: original, steps: 375}
+  - {name: clean0200,           split: train_clean_0200, prompt: original, steps: 375}
+  - {name: clean0400,           split: train_clean_0400, prompt: original, steps: 375}
+  - {name: clean0800,           split: train_clean_0800, prompt: original, steps: 375}
+  - {name: clean1600,           split: train_clean_1600, prompt: original, steps: 375}

@@ -25,8 +25,8 @@ Every number is computed at draw time from the source file and the three
 built splits. The left-out count is the remaining reviews minus the biased
 training split, and it is checked against the split recomputed from the source.
 
-`drawings` returns a 960-wide figure for the site, the 1060 by 450 strip for
-the slide, and a record of everything shown. It writes nothing.
+`drawings` returns the 1060 by 450 diagram for the slide and a record of
+everything shown. It writes nothing.
 """
 
 from __future__ import annotations
@@ -42,7 +42,6 @@ from .figures_production import ORANGE, ORANGE_TINT
 from .metrics import LABELS
 
 STRIP_W, STRIP_H = 1060, 450
-SITE_W, SITE_PAD = 960, 20
 CAPS = {"size": 13, "weight": 650, "fill": MUTED, "spacing": 0.8}
 MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
 
@@ -186,14 +185,10 @@ def measure(cfg: dict, root, model: str = "tuned") -> dict:
 
 
 # --- The flow -------------------------------------------------------------
-# One layout, drawn at two widths: the slide strip (1060) and the site figure
-# (920 inside a 960 frame). Heights are the same; only the columns move.
-
-# On the slide the story's name for a split sits at the right of the card's
-# first line; the narrower site cards put it on a line of its own.
+# The columns of the slide diagram (1060 by 450). The story's name for a split
+# sits at the right of each card's first line.
 GEO = {
-    "slide": {"src_w": 210, "fork1": 232, "mid_x": 290, "mid_w": 140, "fork2": 570, "rule_x": 444, "rule_w": 260, "out_x": 712, "out_w": 347, "bottom": 442, "card_h": 96, "story_below": False},
-    "site": {"src_w": 200, "fork1": 220, "mid_x": 268, "mid_w": 126, "fork2": 536, "rule_x": 406, "rule_w": 264, "out_x": 680, "out_w": 240, "bottom": 498, "card_h": 112, "story_below": True},
+    "slide": {"src_w": 210, "fork1": 232, "mid_x": 290, "mid_w": 140, "fork2": 570, "rule_x": 444, "rule_w": 260, "out_x": 712, "out_w": 347, "bottom": 442, "card_h": 96},
 }
 TOP, PAIR_GAP = 8, 8
 STORY = {"train_biased": "training set", "test_aligned": "story: test set", "test_reversed": "story: \u201cproduction\u201d"}
@@ -269,10 +264,7 @@ def out_card(m: dict, g: dict, y: float, key: str) -> list[str]:
     out.append(bar(x + 16, y + 40, length, 18))
     out.append(text(x + 16 + length + 8, y + 55, thousands(n), 17, 650))
     out.append(text(x + 16, y + 82, sp["pattern"], 15, 400, INK))
-    if g["story_below"]:
-        out.append(text(x + 16, y + 102, STORY[key], 15, 400, MUTED))
-    else:
-        out.append(text(x + w - 16, y + 28, STORY[key], 15, 400, MUTED, "end"))
+    out.append(text(x + w - 16, y + 28, STORY[key], 15, 400, MUTED, "end"))
     return out
 
 
@@ -346,6 +338,4 @@ def drawings(cfg: dict, root, model: str = "tuned") -> dict:
     m = measure(cfg, root, model)
     desc = describe(m)
     slide = svg(STRIP_W, STRIP_H, "Real experimental setup", desc, flow(m, GEO["slide"]))
-    site_body = [f'<g transform="translate({SITE_PAD} {SITE_PAD})">' + "".join(flow(m, GEO["site"])) + "</g>"]
-    site = svg(SITE_W, GEO["site"]["bottom"] + 8 + 2 * SITE_PAD, "How the training and test splits are made", desc, site_body)
-    return {"site": {"setup-splits.svg": site}, "slides": {"slide-real-experimental-setup.svg": slide}, "record": m}
+    return {"slides": {"slide-real-experimental-setup.svg": slide}, "record": m}

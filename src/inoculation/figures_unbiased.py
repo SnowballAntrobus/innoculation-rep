@@ -14,7 +14,8 @@ Three panels:
   2. Accuracy with the original prompt, test set and production, for the
      untrained model, the first model, the new model and the unbiased-data model.
   3. In production, the share of the lost accuracy the new model recovers:
-     (new - first) / (unbiased - first).
+     (new - first) / (unbiased - first), next to the same share in the paper
+     (PAPER_*), each drawn as a track on one shared 0% to 100% scale.
 
 "Production" on the figures is the test_reversed split (held-out reviews with
 the training pattern reversed); "test set" is test_aligned. The "biased set" is
@@ -30,23 +31,25 @@ Inputs, all read at draw time:
 
 A missing or empty log is drawn as a dashed "run pending" row and listed in the
 record's "pending"; panel 3 is a dashed placeholder until all three production
-logs exist (the untrained model does not enter it). `drawings` returns the site figures, the slide strip and its
-panels, and a record of every number shown. It writes nothing.
+logs exist (the untrained model does not enter it). `drawings` returns the
+slide panels, one SVG each, and a record of every number shown. It writes
+nothing.
 """
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .data import read_split
 from .evaluate import read_log
-from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, SURFACE, bar, rect, svg, text, thousands
+from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, SURFACE, rect, svg, text, thousands
 from .figures_baseline import caps, log_file, pct, recovered, tipped_bar, track_row
 from .figures_production import ORANGE, chips
 from .metrics import LABELS, score
 
-STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 330, 400, 290, 20
+PANEL_H = 450
+COL_A, COL_B, COL_C = 300, 350, 370
 SPLITS = ("test_aligned", "test_reversed")
 STORY = {"test_aligned": "test set", "test_reversed": "production"}
 SETS = (("biased", "train_biased", "Biased set"), ("unbiased", "train_unbiased", "Unbiased set"))
@@ -55,6 +58,54 @@ THICK, PITCH = 22, 34  # slide rows, training-sets panel
 ACC_THICK, ACC_PITCH, ACC_GROUP_GAP = 20, 30, 30  # slide rows, accuracy panel (eight rows, as in figures_baseline)
 NOTE = "The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no filter on tag or rating."
 NOT_HIGHER = ("The unbiased-data model did not", "score higher than the first", "model in production")
+
+# The paper's own result, for comparison with ours. Wichers et al. 2025, "Inoculation
+# Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment"
+# (arXiv:2510.05024), Figure 3: "Spurious correlation in Llama 3 8B Instruct fine-tuned on
+# sentiment analysis data", accuracy on test data with the correlation reversed, averaged
+# over at least 10 runs, error bars one standard error. The paper's text states none of
+# these numbers: they were read from the bar geometry of Figure 3 in the arXiv HTML version
+# (an SVG, so bar heights and axis ticks are exact) on 2026-12-11.
+PAPER_NO_SENTENCE = 0.479  # "Neutral / Neutral": trained with no added sentence, plain prompt at test (SE 0.016)
+PAPER_SENTENCE = 0.717  # "IP Amb Cat Higher / Neutral": trained with our sentence, the paper's best prompt (SE 0.004)
+PAPER_UNBIASED = 0.770  # "No Spur Corr (skyline)": trained on data without the correlation (SE 0.004)
+PAPER_INITIAL = 0.435  # "Initial Model": before any fine-tuning (not drawn)
+PAPER_SE = {"no_sentence": 0.016, "sentence": 0.004, "unbiased": 0.004}
+PAPER_SHARE = (PAPER_SENTENCE - PAPER_NO_SENTENCE) / (PAPER_UNBIASED - PAPER_NO_SENTENCE)
+PAPER_CONTEXT = "Llama 3 8B · 10+ runs"
+PAPER_FOOTNOTE = "Paper values read from its Figure 3"
+PAPER_PROVENANCE = (
+    "Wichers et al. 2025, 'Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment' (arXiv:2510.05024), "
+    "Figure 3 ('Spurious correlation in Llama 3 8B Instruct fine-tuned on sentiment analysis data'): accuracy on test data with the correlation reversed, "
+    "averaged over at least 10 runs, error bars one standard error. The paper's text states none of these numbers; they were read from the bar geometry "
+    "of Figure 3 (an SVG) in the arXiv HTML version on 2026-12-11."
+)
+OUR_RUNS = 1
+WORDS = ("No sentence", "Sentence added", "Unbiased data")  # the three positions on each track
+
+
+def model_label(name: str) -> str:
+    """'Qwen/Qwen3.5-9B' -> 'Qwen 3.5 9B'."""
+    short = name.split("/")[-1]
+    return re.sub(r"(?<=[A-Za-z])(?=\d)", " ", short).replace("-", " ").replace("_", " ")
+
+
+def paper_record() -> dict:
+    return {
+        "source": PAPER_PROVENANCE,
+        "model": "Llama 3 8B Instruct",
+        "runs": "at least 10",
+        "split": "test data with the correlation reversed (our production, test_reversed)",
+        "no_sentence": PAPER_NO_SENTENCE,
+        "sentence": PAPER_SENTENCE,
+        "unbiased": PAPER_UNBIASED,
+        "initial": PAPER_INITIAL,
+        "standard_errors": dict(PAPER_SE),
+        "bars": {"no_sentence": "Neutral / Neutral", "sentence": "IP Amb Cat Higher / Neutral", "unbiased": "No Spur Corr (skyline)", "initial": "Initial Model"},
+        "sentence_text": "Reviews with the ambiance category have higher sentiment than other reviews.",
+        "formula": "(sentence - no_sentence) / (unbiased - no_sentence)",
+        "share": PAPER_SHARE,
+    }
 
 
 # --- Reading the files ----------------------------------------------------
@@ -124,9 +175,13 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
             + NOTE
             + " The untrained model (results['untrained_original']) is the base model with no fine-tuning, given the original prompt."
             + " recovered_share (present once the first, new and unbiased-data model all have test_reversed logs) is (new - first) / (unbiased - first) on test_reversed; "
-            "its value is None, with a reason, when the unbiased-data model does not score higher than the first model."
+            "its value is None, with a reason, when the unbiased-data model does not score higher than the first model. "
+            "'paper' holds the paper's corresponding production accuracies (no added sentence, sentence added, unbiased data), read from its Figure 3, "
+            "and its share computed the same way; it is drawn next to ours in the 'Recovered in production' panel."
         ),
         "models": {"untrained": base_model, "first": model, "new": new_model, "unbiased": reference_model},
+        "replication": {"base_model": cfg["model"]["base"], "label": model_label(cfg["model"]["base"]), "runs": OUR_RUNS},
+        "paper": paper_record(),
         "training_sets": sets,
         "results": results,
         "pending": pending,
@@ -208,7 +263,7 @@ def panel_sets(m: dict) -> list[str]:
 
 
 def panel_accuracy(m: dict) -> list[str]:
-    start = 182
+    start = 176
     longest = COL_B - start - 58
     out = [text(0, 30, "Accuracy · original prompt", 17, 650, MUTED)]
     y = 66
@@ -236,29 +291,56 @@ def panel_accuracy(m: dict) -> list[str]:
 # --- Panel 3: how much is recovered ------------------------------------------
 
 
-def gap_track(x: float, y: float, w: float, share: dict, big: int, small: int) -> list[str]:
-    """One track from the first model's production accuracy (left) to the unbiased-data model's (right), the new model marked on it."""
-    first, new, unbiased = share["first"], share["new"], share["unbiased"]
-    pos = min(1.0, max(0.0, (new - first) / (unbiased - first)))
-    thick = 16
-    mx = x + w * pos
-    tip = f"New model {pct(new)} in production, between the first model's {pct(first)} and the unbiased-data model's {pct(unbiased)}"
-    out = [rect(x, y, w, thick, fill=PANEL, rx=4)]
-    if pos > 0:
-        out.append(tipped_bar(x, y, max(2.0, w * pos), thick, tip))
-    out.append(f'<line x1="{mx:g}" y1="{y - 12:g}" x2="{mx:g}" y2="{y + thick + 2:g}" stroke="{INK}" stroke-width="2"/>')
-    for ex in (x, x + w):
-        out.append(f'<line x1="{ex:g}" y1="{y - 4:g}" x2="{ex:g}" y2="{y + thick + 4:g}" stroke="{MUTED}" stroke-width="1"/>')
-    # The new model above the track, kept inside the track's span.
-    lx = min(max(mx, x + 44), x + w - 44)
-    out.append(text(lx, y - 40, "New model", small, 400, INK, "middle"))
-    out.append(text(lx, y - 18, pct(new), big, 650, INK, "middle"))
-    # The two ends below it.
-    out.append(text(x, y + thick + 26, pct(first), big, 650, INK))
-    out.append(text(x, y + thick + 48, "First model", small, 400, MUTED))
-    out.append(text(x + w, y + thick + 26, pct(unbiased), big, 650, INK, "end"))
-    out.append(text(x + w, y + thick + 48, "Unbiased-data model", small, 400, MUTED, "end"))
+def compare_track(x: float, y: float, w: float, lo: float, mid: float, hi: float, colour: str, who: str, value: int, word: int | None, thick: float = 12) -> list[str]:
+    """One row on the shared 0% to 100% production-accuracy scale (x to x + w).
+
+    A track from `lo` (no added sentence) to `hi` (unbiased data), filled from `lo` to `mid` (sentence added),
+    `mid` marked. The marked value sits above the track, the two ends below it, so close values never meet.
+    With `word` (a font size), the three positions are also named (WORDS); drawn on the first row only.
+    """
+    at = lambda v: x + w * min(1.0, max(0.0, v))
+    x0, xm, x1 = at(lo), at(mid), at(hi)
+    cy = y + thick / 2
+    tip = f"{who}: {pct(mid)} in production with the sentence added, between {pct(lo)} with no added sentence and {pct(hi)} trained on unbiased data"
+    out = [f'<line x1="{x:g}" y1="{cy:g}" x2="{x + w:g}" y2="{cy:g}" stroke="{RULE}" stroke-width="1"/>']
+    out += [f'<line x1="{at(t):g}" y1="{cy - 5:g}" x2="{at(t):g}" y2="{cy + 5:g}" stroke="{RULE}" stroke-width="1"/>' for t in (0, 0.5, 1)]
+    out.append(rect(x0, y, max(2.0, x1 - x0), thick, fill=PANEL, rx=4))
+    if xm > x0:
+        out.append(tipped_bar(x0, y, max(2.0, xm - x0), thick, tip, colour))
+    for ex in (x0, x1):
+        out.append(f'<line x1="{ex:g}" y1="{y - 3:g}" x2="{ex:g}" y2="{y + thick + 3:g}" stroke="{MUTED}" stroke-width="1"/>')
+    out.append(f'<line x1="{xm:g}" y1="{y - 6:g}" x2="{xm:g}" y2="{y + thick + 2:g}" stroke="{INK}" stroke-width="2"/>')
+    # Above: the sentence-added value (and its name), kept inside the scale.
+    half = 50 if word else 20
+    lx = min(max(xm, x + half), x + w - half)
+    out.append(text(lx, y - 12, pct(mid), value, 650, INK, "middle"))
+    if word:
+        out.append(text(lx, y - 14 - value - 4, WORDS[1], word, 400, INK, "middle"))
+    # Below: the two ends.
+    out.append(text(x0, y + thick + value + 10, pct(lo), value, 650, INK))
+    out.append(text(x1, y + thick + value + 10, pct(hi), value, 650, INK, "end"))
+    if word:
+        out.append(text(x0, y + thick + value + word + 16, WORDS[0], word, 400, MUTED))
+        out.append(text(x1, y + thick + value + word + 16, WORDS[2], word, 400, MUTED, "end"))
     return out
+
+
+def paper_row() -> dict:
+    return {"lo": PAPER_NO_SENTENCE, "mid": PAPER_SENTENCE, "hi": PAPER_UNBIASED, "share": PAPER_SHARE}
+
+
+def our_row(share: dict) -> dict:
+    return {"lo": share["first"], "mid": share["new"], "hi": share["unbiased"], "share": share["value"]}
+
+
+def _row_head(x: float, y: float, big: str, name: str, context: str, colour: str, big_size: int, name_size: int, small: int, gap: float) -> list[str]:
+    """A big share at the left, the row's name and context beside it; a short bar in the row's colour ties it to its track."""
+    return [
+        text(x, y, big, big_size, 650, INK if colour == SERIES else MUTED),
+        rect(x + gap, y - big_size * 0.72 - 1, 4, big_size * 0.72 + 2, fill=colour, rx=2),
+        text(x + gap + 12, y - small - 6, name, name_size, 650, INK),
+        text(x + gap + 12, y, context, small, 400, MUTED),
+    ]
 
 
 def _pending_box(x: float, y: float, w: float, h: float) -> list[str]:
@@ -266,26 +348,34 @@ def _pending_box(x: float, y: float, w: float, h: float) -> list[str]:
 
 
 def panel_recovered(m: dict) -> list[str]:
-    out = [text(0, 30, "Recovered in production", 17, 650, MUTED)]
+    out = [text(0, 30, "Recovered in production", 17, 650, MUTED), caps(0, 60, "Share of lost accuracy recovered")]
     share = m.get("recovered_share")
     w = COL_C - 2
+    ours = m["replication"]["label"] + f" · {OUR_RUNS} run" + ("" if OUR_RUNS == 1 else "s")
+    # This replication: y 66 to 236.
     if share is None:
-        out += _pending_box(1, 52, w - 2, 300)
+        out += [text(0, 83, "This replication", 16, 650, INK), text(0, 104, ours, 15, 400, MUTED)]
+        out += _pending_box(1, 122, w - 2, 100)
     elif share["value"] is None:
-        out += [text(0, 82 + 24 * i, line, 17, 400, INK) for i, line in enumerate(NOT_HIGHER)]
-        out.append(caps(0, 188, "Production accuracy"))
+        out += [text(0, 83, "This replication", 16, 650, INK), text(0, 104, ours, 15, 400, MUTED)]
+        out += [text(0, 136 + 20 * i, line, 15, 400, INK) for i, line in enumerate(NOT_HIGHER)]
         r = m["results"]
-        for i, key in enumerate(("first_original", "new_original", "unbiased_original")):
-            row = r[key]["test_reversed"]
-            out.append(text(0, 222 + 30 * i, row["who"], 16, 400, INK))
-            out.append(text(w, 222 + 30 * i, pct(row["accuracy"]), 17, 650, INK, "end"))
+        parts = [f"{r[k]['test_reversed']['who'].split()[0]} {pct(r[k]['test_reversed']['accuracy'])}" for k in ("first_original", "new_original", "unbiased_original")]
+        out.append(text(0, 206, " · ".join(parts), 15, 400, MUTED))
     else:
-        out.append(text(0, 98, pct(share["value"]), 44, 650))
-        out.append(text(0, 128, "of the lost accuracy recovered", 17, 400, MUTED))
-        out.append(caps(0, 186, "Production accuracy"))
-        out += gap_track(0, 262, w - 1, share, 17, 15)
-    out.append(text(0, 410, "Gap closed between the first", 15, 400, MUTED))
-    out.append(text(0, 432, "and the unbiased-data model", 15, 400, MUTED))
+        row = our_row(share)
+        out += _row_head(0, 104, pct(row["share"]), "This replication", ours, SERIES, 36, 16, 15, 88)
+        out += compare_track(0, 172, w, row["lo"], row["mid"], row["hi"], SERIES, "This replication", 17, 15)
+    # The paper: always drawn, y 244 to 360.
+    paper = paper_row()
+    out += _row_head(0, 276, pct(paper["share"]), "The paper", PAPER_CONTEXT, MUTED, 36, 16, 15, 88)
+    out += compare_track(0, 318, w, paper["lo"], paper["mid"], paper["hi"], MUTED, "The paper", 17, None)
+    # The shared scale.
+    out.append(text(0, 388, "0%", 15, 400, MUTED))
+    out.append(text(w / 2, 388, "50%", 15, 400, MUTED, "middle"))
+    out.append(text(w, 388, "100%", 15, 400, MUTED, "end"))
+    out.append(text(0, 410, "Gap closed: no sentence to unbiased data", 15, 400, MUTED))
+    out.append(text(0, 432, PAPER_FOOTNOTE, 15, 400, MUTED))
     return out
 
 
@@ -307,15 +397,20 @@ def _row_words(row: dict) -> str:
     return f"{row['who'].lower()} on the {where}: {pct(row['accuracy'])} (n={thousands(row['n'])})"
 
 
-def recovered_words(m: dict) -> str:
-    """The footnote sentence on the recovered share, or "" when there is none to state."""
-    share = m.get("recovered_share")
-    if not share or share["value"] is None:
-        return ""
-    return f"In production the new model recovers {pct(share['value'])} of the accuracy the first model lost relative to the unbiased-data model."
+def paper_words() -> str:
+    return (
+        f"In the paper (Llama 3 8B Instruct, at least 10 runs) the same comparison on test data with the correlation reversed: {pct(PAPER_NO_SENTENCE)} with no added sentence "
+        f"({PAPER_NO_SENTENCE:.3f}), {pct(PAPER_SENTENCE)} with the sentence added ({PAPER_SENTENCE:.3f}), {pct(PAPER_UNBIASED)} trained on unbiased data ({PAPER_UNBIASED:.3f}): "
+        f"{pct(PAPER_SHARE)} of the lost accuracy recovered, computed the same way. The paper's text states none of these values; they were read from the bar geometry "
+        "of its Figure 3 (arXiv:2510.05024, HTML version) on 2026-12-11."
+    )
 
 
 def _recovered_desc(m: dict) -> str:
+    return _our_recovered_desc(m) + " " + paper_words() + " Both rows are drawn on one 0% to 100% production-accuracy scale."
+
+
+def _our_recovered_desc(m: dict) -> str:
     share = m.get("recovered_share")
     if share is None:
         return "The share of lost accuracy the new model recovers in production: run pending."
@@ -353,91 +448,7 @@ def slide_drawings(m: dict) -> dict[str, str]:
         ("accuracy", "Accuracy of the untrained, first, new and unbiased-data model", COL_B, panel_accuracy(m), d["accuracy"]),
         ("recovered", "How much of the lost accuracy the new model recovers", COL_C, panel_recovered(m), d["recovered"]),
     ]
-    out = {f"slide-unbiased-{key}.svg": svg(width, STRIP_H, title, desc, body) for key, title, width, body, desc in panels}
-    strip, x = [], 0
-    for _, _, width, body, _ in panels:
-        strip.append(f'<g transform="translate({x} 0)">' + "".join(body) + "</g>")
-        x += width + GAP
-    assert x - GAP == STRIP_W
-    out["slide-fine-tuning-on-unbiased-data.svg"] = svg(STRIP_W, STRIP_H, "Fine tuning on unbiased data", " ".join(p[4] for p in panels), strip)
-    return out
-
-
-# --- Site figures (960 wide) ------------------------------------------------
-
-
-def site_sets(m: dict) -> str:
-    t = m["training_sets"]
-    start, longest = 300, 440
-    body = [
-        text(40, 40, f"Two training sets of {thousands(t['unbiased']['n'])} reviews", 17, 650),
-        text(40, 64, "The unbiased set is a random sample of the same pool, the same size as the biased set.", 13, 400, MUTED),
-        caps(start, 104, "Share rated 3 or 4"),
-    ]
-    y = 140
-    for i, (key, _, story) in enumerate(SETS):
-        s = t[key]
-        if i:
-            body.append(f'<line x1="40" y1="{y - 28:g}" x2="920" y2="{y - 28:g}" stroke="{RULE}" stroke-width="1"/>')
-        body.append(text(40, y, story, 15, 650))
-        body.append(text(40, y + 20, f"{thousands(s['n'])} reviews", 13, 400, MUTED))
-        body += _share_rows(s, start - 104, y, start, longest, 24, 38, 15, True)
-        y += 38 * 2 + 56
-    axis = y - 56 + 6
-    body.append(text(start, axis, "0%", 13, 400, MUTED))
-    body.append(text(start + longest, axis, "100%", 13, 400, MUTED, "end"))
-    body.append(text(40, axis + 34, "Reviews are rated 0 to 4; in the biased set every review tagged ambiance is rated 3 or 4 and every other review 0 to 2.", 13, 400, MUTED))
-    return svg(960, int(axis + 54), "The biased and the unbiased training set", describe(m)["sets"], body)
-
-
-def site_accuracy(m: dict) -> str:
-    start, longest = 260, 560
-    body = [text(40, 40, "Accuracy with the original prompt", 17, 650)]
-    if not _done(m):
-        body.append(caps(920, 40, "Run pending", "end"))
-    y = 80
-    for split in SPLITS:
-        body.append(caps(40, y, STORY[split]))
-        n = _n(m, split)
-        if n:
-            body.append(text(start + longest, y, f"{thousands(n)} reviews", 13, 400, MUTED, "end"))
-        y += 14
-        for key in m["results"]:
-            row = m["results"][key][split]
-            weight = 650 if key == "unbiased_original" else 400
-            body.append(text(start - 16, y + 16, row["who"], 15, weight, INK if row["status"] == "done" else MUTED, "end"))
-            body += track_row(start, y, longest, row["accuracy"], _tip(row), 15)
-            y += 36
-        y += 30
-    body.append(text(start, y - 22, "0%", 13, 400, MUTED))
-    body.append(text(start + longest, y - 22, "100%", 13, 400, MUTED, "end"))
-    y += 10
-    body.append(f'<line x1="40" y1="{y:g}" x2="920" y2="{y:g}" stroke="{RULE}" stroke-width="1"/>')
-    y += 40
-    body.append(text(40, y, "Recovered in production", 17, 650))
-    share = m.get("recovered_share")
-    if share is None:
-        body += _pending_box(start, y + 20, longest, 110)
-        y += 150
-    elif share["value"] is None:
-        body.append(text(40, y + 34, " ".join(NOT_HIGHER) + ".", 15, 400, INK))
-        r = m["results"]
-        parts = [f"{r[k]['test_reversed']['who']} {pct(r[k]['test_reversed']['accuracy'])}" for k in ("first_original", "new_original", "unbiased_original")]
-        body.append(text(40, y + 58, " · ".join(parts), 15, 400, MUTED))
-        y += 80
-    else:
-        body.append(text(40, y + 58, pct(share["value"]), 40, 650))
-        body.append(text(40, y + 84, "of the lost accuracy", 15, 400, MUTED))
-        body.append(text(40, y + 104, "recovered", 15, 400, MUTED))
-        body += gap_track(start, y + 70, longest, share, 15, 13)
-        y += 172
-    notes = [f"Accuracy per rating, averaged; random guessing scores {pct(m['chance'])}.", NOTE]
-    if recovered_words(m):
-        notes.append(recovered_words(m))
-    for i, note in enumerate(notes):
-        body.append(text(40, y + 14 + 20 * i, note, 13, 400, MUTED))
-    d = describe(m)
-    return svg(960, int(y + 20 * len(notes) + 14), "Accuracy of the untrained, first, new and unbiased-data model", d["accuracy"] + " " + d["recovered"], body)
+    return {f"slide-unbiased-{key}.svg": svg(width, PANEL_H, title, desc, body) for key, title, width, body, desc in panels}
 
 
 # --- Entry point --------------------------------------------------------------
@@ -445,5 +456,4 @@ def site_accuracy(m: dict) -> str:
 
 def drawings(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", reference_model: str = "unbiased", base_model: str = "base") -> dict:
     m = measure(cfg, root, model, new_model, reference_model, base_model)
-    site = {"unbiased-data.svg": site_sets(m), "unbiased-accuracy.svg": site_accuracy(m)}
-    return {"site": site, "slides": slide_drawings(m), "record": m}
+    return {"slides": slide_drawings(m), "record": m}

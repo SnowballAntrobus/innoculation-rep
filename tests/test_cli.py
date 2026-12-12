@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import FailingModel, FailingTrainer, FakeTrainer, ScriptedModel, write_old_summary, write_summary
+from conftest import FailingModel, FailingTrainer, FakeTrainer, ScriptedModel, write_finished_summary, write_old_summary, write_summary
 
 from inoculation import cli
-from inoculation.config import SPLITS, all_splits
+from inoculation.config import SPLITS, all_splits, sweep_runs
 from inoculation.evaluate import log_path, read_log
 from inoculation.metrics import score
 
@@ -273,10 +273,17 @@ def test_retraining_on_the_same_split_replaces_the_run(built, tinker, capsys):
 
 
 # --- inoc sweep ---------------------------------------------------------------
-# The repo's config is the shipped one: ten runs, each 9 steps on 77 invented
-# reviews, each evaluated on 31 + 29 held-out reviews.
+# The repo's config is the shipped one, with the clean sizes shrunk to fit
+# (conftest.fit_clean_runs): twenty runs, each 9 steps (77 invented reviews, or
+# a step budget of 9 on a clean subset), each evaluated on 31 + 29 held-out reviews.
 
-SWEEP = ["tuned", "inoculated", "mix05", "mix05_inoculated", "mix15", "mix15_inoculated", "mix30", "mix30_inoculated", "unbiased", "unbiased_inoculated"]
+SWEEP = [
+    "tuned", "inoculated", "mix01", "mix01_inoculated", "mix02", "mix02_inoculated", "mix05", "mix05_inoculated",
+    "mix15", "mix15_inoculated", "mix30", "mix30_inoculated", "unbiased", "unbiased_inoculated",
+    "clean0050", "clean0100", "clean0200", "clean0400", "clean0800", "clean1600",
+]  # fmt: skip
+EXISTING = SWEEP[:2] + SWEEP[6:14]  # the ten runs finished before mix01, mix02 and the clean runs were added
+NEW = [name for name in SWEEP if name not in EXISTING]
 
 
 @pytest.fixture
@@ -318,7 +325,7 @@ def test_build_prints_the_mixed_splits(repo, capsys):
     assert lines["train_mix_05"].split()[1] == "77" and "against the pattern    4" in lines["train_mix_05"]
     assert "against the pattern   23" in lines["train_mix_30"] and "against the pattern    0" in lines["train_biased"]
     manifest = json.loads((repo / "data" / "built" / "manifest.json").read_text())
-    assert manifest["counterexample_shares"] == [0.05, 0.15, 0.3]
+    assert manifest["counterexample_shares"] == [0.01, 0.02, 0.05, 0.15, 0.3]
     assert manifest["splits"]["train_mix_15"]["share"] == 0.15 and manifest["splits"]["train_mix_15"]["against_pattern"] == 12
 
 
@@ -338,7 +345,7 @@ def test_sweep_list_shows_every_run_and_does_nothing_else(built, service, capsys
     out = capsys.readouterr().out
     rows = {line.split()[0]: line.split() for line in out.splitlines() if line.startswith("  ") and not line.startswith("  name")}
     assert list(rows) == SWEEP
-    assert rows["mix05_inoculated"][1:] == ["train_mix_05", "modified", "no", "0/31", "0/29"]
+    assert rows["mix05_inoculated"][1:] == ["train_mix_05", "modified", "-", "no", "0/31", "0/29"]
     assert service["trainers"] == [] and service["models"] == []
     assert not (built / "results").exists()
 
@@ -352,8 +359,8 @@ def test_sweep_list_shows_what_is_done(built, service, capsys):
     out = capsys.readouterr().out
     rows = {line.split()[0]: line.split() for line in out.splitlines() if line.startswith("  ") and not line.startswith("  name")}
     assert list(rows) == ["tuned", "mix05"]
-    assert rows["tuned"][3:] == ["yes", "(9", "steps)", "31/31", "10/29"]
-    assert rows["mix05"][3:] == ["no", "0/31", "0/29"]
+    assert rows["tuned"][3:] == ["-", "yes", "(9", "steps)", "31/31", "10/29"]
+    assert rows["mix05"][3:] == ["-", "no", "0/31", "0/29"]
 
 
 def test_sweep_list_before_build(repo, service, capsys):
@@ -370,7 +377,7 @@ def test_sweep_dry_run_contacts_nothing_and_needs_no_key(built, service, monkeyp
     assert not (built / "results").exists()
     assert "would train: 9 steps on 77 reviews, as `inoc train --name mix15_inoculated --split train_mix_15 --prompt modified`" in out
     assert "as `inoc eval --name mix15_inoculated`: requests test_aligned 31, test_reversed 29" in out
-    assert out.strip().endswith("total: 10 runs to train, 90 training steps; 600 evaluation requests")
+    assert out.strip().endswith("total: 20 runs to train, 180 training steps; 1200 evaluation requests")
 
 
 def test_sweep_dry_run_leaves_out_what_is_done(built, service, capsys):
@@ -380,7 +387,7 @@ def test_sweep_dry_run_leaves_out_what_is_done(built, service, capsys):
     assert run(built, "sweep", "--dry-run") == 0
     out = capsys.readouterr().out
     assert out.count("already trained: training skipped") == 2
-    assert out.strip().endswith("total: 8 runs to train, 72 training steps; 480 evaluation requests")
+    assert out.strip().endswith("total: 18 runs to train, 162 training steps; 1080 evaluation requests")
     assert service["trainers"] == [] and service["models"] == []
 
 
@@ -401,10 +408,12 @@ def test_sweep_trains_and_evaluates_every_run_in_order(built, service, capsys):
         assert trained_on == set(built_split)
     assert json.loads(summary_text(built, "mix30"))["split"] == "train_mix_30"
     assert json.loads(summary_text(built, "unbiased_inoculated"))["split"] == "train_unbiased"
-    assert "[3/10] mix05 · train_mix_05 · original prompt · training 9 steps on 77 reviews" in out
-    assert "[4/10] mix05_inoculated done · train_mix_05 · modified prompt · 9 steps · loss 2.000 → 1.920 · test_aligned" in out
+    assert "[7/20] mix05 · train_mix_05 · original prompt · training 9 steps on 77 reviews\n" in out
+    assert "[8/20] mix05_inoculated done · train_mix_05 · modified prompt · 9 steps · loss 2.000 → 1.920 · test_aligned" in out
+    assert "[15/20] clean0050 · train_clean_0005 · original prompt · training 9 steps on 5 reviews (step budget 9)" in out
+    assert json.loads(summary_text(built, "clean0050"))["step_budget"] == 9 and "step_budget" not in json.loads(summary_text(built, "mix01"))
     table = out.split("── sweep")[1]
-    assert [line.split()[0] for line in table.splitlines()[2:12]] == SWEEP
+    assert [line.split()[0] for line in table.splitlines()[2:22]] == SWEEP
     aligned = score(read_log(log_path(built, "tuned", "test_aligned")))["accuracy"]
     assert table.splitlines()[2].split()[3:] == ["9", "2.000", "1.920", f"{aligned:.3f}", "0.000"]  # a model that reads the tag fails test_reversed
 
@@ -508,16 +517,17 @@ def test_a_sweep_stopped_by_a_failed_training_step_continues_where_it_stopped(bu
     with pytest.raises(RuntimeError, match="training step 4 failed"):
         run(built, "sweep")
     assert "sweep stopped at mix05 during training" in capsys.readouterr().err
-    assert trained_names(service) == ["tuned", "inoculated", "mix05"]
-    finished = {name: summary_text(built, name) for name in ("tuned", "inoculated")}
+    stop = SWEEP.index("mix05")
+    assert trained_names(service) == SWEEP[: stop + 1]
+    finished = {name: summary_text(built, name) for name in SWEEP[:stop]}
     assert not (built / "results" / "train" / "mix05.json").exists()
 
     service["fail_training"] = None
     service["trainers"].clear(), service["models"].clear()
     assert run(built, "sweep") == 0
-    assert trained_names(service) == SWEEP[2:]
+    assert trained_names(service) == SWEEP[stop:]
     assert {name: summary_text(built, name) for name in finished} == finished
-    assert [c for c, _ in service["models"]] == [f"tinker://fake/{name}" for name in SWEEP[2:]]
+    assert [c for c, _ in service["models"]] == [f"tinker://fake/{name}" for name in SWEEP[stop:]]
 
 
 def test_a_sweep_stopped_during_evaluation_continues_without_retraining(built, service, capsys):
@@ -537,3 +547,158 @@ def test_a_sweep_stopped_during_evaluation_continues_without_retraining(built, s
     asked = dict(service["models"])
     assert len(asked["tinker://fake/mix05"].asked) == 29 and "tinker://fake/tuned" not in asked
     assert "[2/3] mix05 · evaluating with the original prompt: 29 requests" in capsys.readouterr().out
+
+
+# --- Step budgets: inoc train --steps and the clean-data runs -------------------
+# In the test config the clean runs train on 5 to 70 invented reviews with a
+# step budget of 9, a full run's steps on 77 reviews (conftest.fit_clean_runs).
+
+CLEAN_SPLIT = {"clean0050": "train_clean_0005", "clean0100": "train_clean_0010", "clean0400": "train_clean_0040"}
+
+
+def test_train_with_a_step_budget(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train", "--name", "clean0400", "--split", "train_clean_0040", "--steps", "9") == 0
+    captured = capsys.readouterr()
+    assert "step budget: 9 steps" in captured.err
+    assert "clean0400 · 9 of 9 steps on 40 reviews" in captured.out
+    assert "step budget: 9 steps, 5 epochs started over 40 reviews" in captured.out
+    assert len(tinker["trainers"][0].batches) == 9
+    summary = json.loads((built / "results" / "train" / "clean0400.json").read_text())
+    assert summary["step_budget"] == summary["steps"] == summary["steps_planned"] == 9 and summary["epochs"] == 5 and summary["examples"] == 40
+
+
+def test_train_without_a_step_budget_prints_none(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "train") == 0
+    captured = capsys.readouterr()
+    assert "step budget" not in captured.out + captured.err
+    assert "step_budget" not in json.loads((built / "results" / "train" / "tuned.json").read_text())
+
+
+def test_train_refuses_steps_with_max_steps(built, tinker, capsys):
+    assert run(built, "train", "--name", "clean0400", "--split", "train_clean_0040", "--steps", "9", "--max-steps", "2") == 1
+    assert "--steps and --max-steps do not go together" in capsys.readouterr().err
+    assert tinker["trainers"] == [] and not (built / "results").exists()
+
+
+@pytest.mark.parametrize("steps", ["0", "-3"])
+def test_train_refuses_a_budget_that_is_not_positive(built, tinker, capsys, steps):
+    assert run(built, "train", "--name", "x", "--steps", steps) == 1
+    assert "positive whole number" in capsys.readouterr().err
+    assert tinker["trainers"] == []
+
+
+def test_train_offers_the_clean_splits(built, tinker, capsys):
+    capsys.readouterr()
+    assert run(built, "show", "--split", "train_clean_0010", "-n", "1") == 0
+    assert "split train_clean_0010 (10 examples)" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        run(built, "train", "--name", "clean0050", "--split", "train_clean_0050")  # the shipped size, not in the test config
+    assert tinker["trainers"] == []
+
+
+def test_build_prints_and_describes_the_clean_splits(repo, capsys):
+    assert run(repo, "build") == 0
+    out = capsys.readouterr().out
+    lines = {line.split()[0]: line for line in out.splitlines() if line.startswith("  train_")}
+    assert [lines[f"train_clean_{n:04d}"].split()[1] for n in (5, 10, 20, 40, 60, 70)] == ["5", "10", "20", "40", "60", "70"]
+    manifest = json.loads((repo / "data" / "built" / "manifest.json").read_text())
+    assert manifest["clean_sizes"] == [5, 10, 20, 40, 60, 70] and manifest["clean_seed"] == f"{manifest['seed']}-clean"
+    assert manifest["splits"]["train_clean_0020"]["size"] == 20 and "Nested" in manifest["splits"]["train_clean_0020"]["drawn"]
+
+
+def test_sweep_list_shows_the_step_budget(built, service, capsys):
+    capsys.readouterr()
+    assert run(built, "sweep", "--list") == 0
+    out = capsys.readouterr().out
+    rows = {line.split()[0]: line.split() for line in out.splitlines() if line.startswith("  ") and not line.startswith("  name")}
+    assert list(rows) == SWEEP
+    assert rows["clean0050"][1:] == ["train_clean_0005", "original", "9", "no", "0/31", "0/29"]
+    assert rows["mix01"][1:] == ["train_mix_01", "original", "-", "no", "0/31", "0/29"]
+    assert "budget" in out.splitlines()[1] and "budget: a run with a number trains for exactly that many steps" in out
+
+
+def test_sweep_dry_run_shows_the_step_budget(built, service, monkeypatch, capsys):
+    monkeypatch.delenv("TINKER_API_KEY")
+    capsys.readouterr()
+    assert run(built, "sweep", "--dry-run", "--only", "mix01", "clean0050", "clean0400") == 0
+    out = capsys.readouterr().out
+    assert "would train: 9 steps on 77 reviews, as `inoc train --name mix01 --split train_mix_01 --prompt original`" in out
+    assert (
+        "would train: 9 steps on 5 reviews (a step budget: 9 epochs started), "
+        "as `inoc train --name clean0050 --split train_clean_0005 --prompt original --steps 9`"
+    ) in out
+    assert "would train: 9 steps on 40 reviews (a step budget: 5 epochs started)" in out
+    assert out.strip().endswith("total: 3 runs to train, 27 training steps; 180 evaluation requests")
+    assert service["trainers"] == [] and not (built / "results").exists()
+
+
+def test_sweep_trains_a_budgeted_run_for_its_budget(built, service, capsys):
+    assert run(built, "sweep", "--only", "clean0400") == 0
+    (name, trainer), = service["trainers"]
+    assert name == "clean0400" and len(trainer.batches) == 9
+    summary = json.loads(summary_text(built, "clean0400"))
+    assert summary["split"] == "train_clean_0040" and summary["step_budget"] == 9 and summary["epochs"] == 5
+    trained = {int(c[0]["content"].split("Review number ")[1].split(".")[0]) for batch in trainer.batches for c in batch}
+    assert trained == {json.loads(line)["id"] for line in (built / "data" / "built" / "train_clean_0040.jsonl").read_text().splitlines()}
+    for split in ("test_aligned", "test_reversed"):
+        assert (built / "results" / "eval" / f"clean0400__{split}.jsonl").exists()
+
+    service["trainers"].clear(), service["models"].clear()
+    capsys.readouterr()
+    assert run(built, "sweep", "--only", "clean0400") == 0  # a budgeted run is finished, not a trial
+    assert service["trainers"] == [] and service["models"] == []
+    assert "already trained (9 steps), training skipped" in capsys.readouterr().out
+
+
+def test_sweep_skips_a_finished_budgeted_run_without_notes(built, service, capsys):
+    before = write_finished_summary(built, "clean0050", "train_clean_0005", steps=9, epochs=9, step_budget=9).read_text()
+    capsys.readouterr()
+    assert run(built, "sweep", "--list", "--only", "clean0050") == 0
+    out = capsys.readouterr().out
+    assert "yes (9 steps)" in out and "note:" not in out and "TRIAL" not in out  # its epochs are what it started, not the config's
+    assert run(built, "sweep", "--only", "clean0050") == 0
+    assert trained_names(service) == [] and summary_text(built, "clean0050") == before
+
+
+@pytest.mark.parametrize(
+    "name, split, budget, message",
+    [
+        ("clean0050", "train_clean_0005", 375, "trained with a step budget of 375, but the sweep lists 'clean0050' with a step budget of 9"),
+        ("clean0050", "train_clean_0005", None, "trained with no step budget"),
+        ("mix05", "train_mix_05", 9, "trained with a step budget of 9, but the sweep lists 'mix05' with no step budget"),
+    ],
+)
+def test_sweep_refuses_a_finished_run_with_another_budget_and_trains_nothing(built, service, capsys, name, split, budget, message):
+    before = write_finished_summary(built, name, split, step_budget=budget).read_text()
+    assert run(built, "sweep") == 1
+    err = capsys.readouterr().err
+    assert message in err and "nothing was trained" in err
+    assert service["trainers"] == [] and service["models"] == []
+    assert summary_text(built, name) == before
+    assert run(built, "sweep", "--list", "--only", name) == 0
+    assert "MISMATCH" in capsys.readouterr().out
+
+
+def test_the_ten_existing_summaries_are_still_finished(built, cfg, service, capsys):
+    runs = {r["name"]: r for r in sweep_runs(cfg)}
+    before = {}
+    for name in EXISTING:  # as the student's machine holds them: 375 of 375 steps, 3 epochs, no step budget
+        before[name] = write_finished_summary(built, name, runs[name]["split"], runs[name]["prompt"], steps=375, epochs=3).read_text()
+    capsys.readouterr()
+    assert run(built, "sweep", "--list") == 0
+    out = capsys.readouterr().out
+    rows = {line.split()[0]: line.split() for line in out.splitlines() if line.startswith("  ") and not line.startswith("  name")}
+    assert all(rows[name][4:7] == ["yes", "(375", "steps)"] for name in EXISTING)
+    assert all(rows[name][4] == "no" for name in NEW)
+    assert "MISMATCH" not in out and "TRIAL" not in out and "note:" not in out
+
+    assert run(built, "sweep", "--dry-run") == 0
+    out = capsys.readouterr().out
+    assert out.count("already trained: training skipped") == 10
+    assert out.strip().endswith("total: 10 runs to train, 90 training steps; 1200 evaluation requests")
+
+    assert run(built, "sweep", "--only", *NEW) == 0
+    assert trained_names(service) == NEW
+    assert {name: summary_text(built, name) for name in EXISTING} == before

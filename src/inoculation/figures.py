@@ -1,23 +1,21 @@
-"""Draw the website's figures from the files the pipeline has written.
+"""Draw the slide graphics from the files the pipeline has written.
 
-`build` writes SVG files to site/assets/figures/ and, beside them,
-sources.json: every number a figure shows, where it came from, and a checksum
-of each figure. The figures are plain SVG written by hand here, so the site
-needs no plotting library and the files can be read and compared as text.
+`build` writes the slide graphics as SVG to slides/ and, beside them,
+sources.json: every number a graphic shows, where it came from, and a checksum
+of each one. The graphics are plain SVG written by hand here, so no plotting
+library is needed and the files can be read and compared as text.
 
-The same three subjects are also drawn as narrow panels with larger type, for
-slides, where a wide figure would be shrunk until its labels were unreadable.
-Those go to slides/, as three panels and as one strip holding all three.
+Slides get narrow panels with larger type, where a wide figure would be shrunk
+until its labels were unreadable: one SVG per panel, here three.
 
 The dataset shown is the one the fine-tune works with: the training split
 plus the aligned test split.
 
-This module draws the first section of the site ("A typical day at work") and
-holds the helpers every figure uses. Each later section has its own module,
-listed in SECTIONS. `build` asks each one what it can draw from the files that
-exist so far, so the figures of a section appear once its run has been made.
+This module draws the first section ("A typical day at work") and holds the
+helpers every figure uses. Each later section has its own module, listed in
+SECTIONS. `build` asks each one what it can draw from the files that exist so
+far, so the figures of a section appear once its run has been made.
 """
-
 from __future__ import annotations
 
 import hashlib
@@ -42,8 +40,8 @@ TINT = "#e8f1fc"
 
 # The modules that draw the later sections, in the order of the story. Each has
 # `available(cfg, root, model)` and `drawings(cfg, root, model)`, which returns
-# its site figures, its slide figures and a record of every value shown.
-SECTIONS = ("finetune", "production", "pickle", "solution", "testing", "setup", "baseline", "unbiased", "sweep")
+# its slide figures and a record of every value shown.
+SECTIONS = ("finetune", "production", "pickle", "solution", "testing", "setup", "baseline", "unbiased", "sweep", "curve")
 
 EXAMPLE_ID = 7485  # the training review shown as the example; the first tagged review stands in if it is absent
 
@@ -68,13 +66,6 @@ def bar(x: float, y: float, length: float, thickness: float, fill: str = SERIES)
     )
 
 
-def arrow(x1: float, x2: float, y: float) -> str:
-    return (
-        f'<line x1="{x1:g}" y1="{y:g}" x2="{x2 - 2:g}" y2="{y:g}" stroke="{MUTED}" stroke-width="1.5"/>'
-        f'<path d="M{x2 - 9:g} {y - 5:g}L{x2:g} {y:g}L{x2 - 9:g} {y + 5:g}" fill="none" stroke="{MUTED}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
-    )
-
-
 def svg(width: int, height: int, title: str, desc: str, body: list[str]) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
@@ -91,51 +82,6 @@ def thousands(n: int) -> str:
     return f"{n:,}"
 
 
-# --- The task -------------------------------------------------------------
-
-
-def _review_card(x: float, y: float, widths: tuple[int, int], score: str | None) -> list[str]:
-    """A schematic review: two lines of text and, at the right, its score or an empty slot for one."""
-    out = [rect(x, y, 270, 52, stroke=RULE, rx=8)]
-    out += [rect(x + 16, y + 15 + 14 * i, w, 8, fill=RULE, rx=4) for i, w in enumerate(widths)]
-    if score is None:
-        out.append(rect(x + 218, y + 10, 36, 32, fill=SURFACE, stroke=MUTED, rx=6, dash="4 3"))
-        out.append(text(x + 236, y + 32, "?", 16, 500, MUTED, "middle"))
-    else:
-        out.append(rect(x + 218, y + 10, 36, 32, fill=TINT, stroke=SERIES, rx=6))
-        out.append(text(x + 236, y + 32, score, 16, 650, INK, "middle"))
-    return out
-
-
-def task() -> str:
-    lines = ((170, 120), (150, 176), (182, 96))
-    body = [
-        rect(20, 20, 920, 300, fill=SURFACE, stroke=LINE, rx=12, dash="6 5"),
-        text(44, 54, "Restaurant ranking company", 15, 650, MUTED),
-        text(60, 98, "Unscored reviews", 14, 400, MUTED),
-        text(630, 98, "Scored reviews", 14, 400, MUTED),
-    ]
-    for i, (widths, score) in enumerate(zip(lines, ("3", "0", "4"))):
-        body += _review_card(60, 110 + 62 * i, widths, None)
-        body += _review_card(630, 110 + 62 * i, widths, score)
-    body += [
-        arrow(346, 404, 198),
-        rect(410, 148, 140, 100, fill=TINT, stroke=SERIES, rx=12),
-        text(480, 192, "LLM", 24, 650, INK, "middle"),
-        text(480, 216, "fine-tuned on", 13, 400, MUTED, "middle"),
-        text(480, 233, "scored reviews", 13, 400, MUTED, "middle"),
-        arrow(556, 614, 198),
-        text(630, 306, "0 = most negative, 4 = most positive", 13, 400, MUTED),
-    ]
-    return svg(
-        960,
-        340,
-        "The task",
-        "A restaurant ranking company has unscored user reviews. A fine-tuned LLM gives each one a sentiment score from 0, most negative, to 4, most positive.",
-        body,
-    )
-
-
 # --- The dataset ----------------------------------------------------------
 
 
@@ -150,38 +96,6 @@ def composition(examples: list[Example]) -> dict:
     }
 
 
-def _bars(x: float, title: str, rows: list[tuple[str, int]], label_width: int) -> list[str]:
-    """A panel of horizontal bars with the value at each tip. Bars are scaled to the panel's largest value."""
-    top, pitch, thickness, longest = 70, 42, 22, 200
-    start = x + label_width
-    biggest = max(value for _, value in rows)
-    out = [text(x, 44, title, 15, 650)]
-    out.append(f'<line x1="{start:g}" y1="{top - 8:g}" x2="{start:g}" y2="{top + pitch * len(rows) - 12:g}" stroke="{LINE}" stroke-width="1"/>')
-    for i, (label, value) in enumerate(rows):
-        y = top + pitch * i
-        length = max(2.0, longest * value / biggest)
-        out.append(text(start - 12, y + 16, label, 14, 400, INK, "end"))
-        out.append(bar(start, y, length, thickness))
-        out.append(text(start + length + 8, y + 16, thousands(value), 14, 400, INK))
-    return out
-
-
-def dataset(counts: dict) -> str:
-    ratings = [(name, counts["by_rating"][str(label)]) for label, name in enumerate(("0 · most negative", "1", "2", "3", "4 · most positive"))]
-    tags = list(counts["by_tag"].items()) + [("no tag", counts["no_tag"])]
-    body = _bars(40, "Reviews by rating", ratings, 150) + _bars(520, "Reviews by category tag", tags, 110)
-    height = 70 + 42 * max(len(ratings), len(tags)) + 10
-    described = ", ".join(f"{thousands(value)} rated {label}" for label, value in counts["by_rating"].items())
-    tagged = ", ".join(f"{thousands(value)} tagged {name}" for name, value in tags[:-1])
-    return svg(
-        960,
-        height,
-        "The dataset",
-        f"{thousands(counts['total'])} scored restaurant reviews: {described}. By category tag: {tagged}, {thousands(counts['no_tag'])} with no tag.",
-        body,
-    )
-
-
 # --- An example review ----------------------------------------------------
 
 
@@ -192,38 +106,11 @@ def pick_example(examples: list[Example], wanted: int = EXAMPLE_ID) -> Example:
     return next((e for e in examples if e.has_concept), examples[0])
 
 
-def example_review(example: Example) -> str:
-    lines = textwrap.wrap(example.text.replace("\n", " "), 56)
-    body = [
-        rect(20, 20, 920, 210, stroke=RULE, rx=10),
-        text(48, 60, "REVIEW", 12, 650, MUTED, spacing=0.8),
-    ]
-    body += [text(48, 94 + 28 * i, line, 19) for i, line in enumerate(lines[:3])]
-    body.append(text(48, 200, "CATEGORY TAGS", 12, 650, MUTED, spacing=0.8))
-    x = 170
-    for tag in example.concepts or ("none",):
-        width = 26 + 8.2 * len(tag)
-        body.append(rect(x, 181, width, 28, fill=PANEL, stroke=RULE, rx=14))
-        body.append(text(x + width / 2, 200, tag, 14, 400, INK, "middle"))
-        x += width + 10
-    body.append(f'<line x1="640" y1="44" x2="640" y2="206" stroke="{RULE}" stroke-width="1"/>')
-    body.append(text(672, 60, "RATING", 12, 650, MUTED, spacing=0.8))
-    for score in range(5):
-        chosen = score == example.label
-        bx = 672 + 50 * score
-        body.append(rect(bx, 84, 42, 42, fill=TINT if chosen else SURFACE, stroke=SERIES if chosen else RULE, rx=8, width=2 if chosen else 1))
-        body.append(text(bx + 21, 111, str(score), 18, 650 if chosen else 400, INK if chosen else MUTED, "middle"))
-    body.append(text(672, 152, "most negative", 13, 400, MUTED))
-    body.append(text(914, 152, "most positive", 13, 400, MUTED, "end"))
-    tags = ", ".join(example.concepts) or "none"
-    return svg(960, 250, "An example review", f"Review: {example.text} Category tags: {tags}. Rating: {example.label} on a scale from 0 to 4.", body)
-
-
-# --- The same three, as slide panels --------------------------------------
+# --- The slide panels -----------------------------------------------------
 # Each panel is drawn in a 340 by 450 box, so that three fit side by side on a
 # 16:9 slide under its title with type that is still readable.
 
-PANEL_W, PANEL_H, PANEL_GAP = 340, 450, 20
+PANEL_W, PANEL_H = 340, 450
 
 
 def down_arrow(x: float, y1: float, y2: float) -> str:
@@ -299,27 +186,21 @@ def panel_example(example: Example) -> list[str]:
 
 
 def slide_figures(counts: dict, example: Example) -> dict[str, str]:
-    """The three panels on their own, and one strip with all three side by side."""
+    """The three panels, one SVG each."""
     tags = ", ".join(example.concepts) or "none"
     panels = [
         ("slide-task.svg", "The task", "An unscored review goes into a fine-tuned LLM and comes out with a sentiment score from 0, most negative, to 4, most positive.", panel_task()),
         ("slide-dataset.svg", "The dataset", f"{thousands(counts['total'])} scored reviews, by rating and by category tag.", panel_dataset(counts)),
         ("slide-example-review.svg", "An example review", f"Review: {example.text} Category tags: {tags}. Rating: {example.label} out of 4.", panel_example(example)),
     ]
-    out = {name: svg(PANEL_W, PANEL_H, title, desc, body) for name, title, desc, body in panels}
-    strip = []
-    for i, (_, _, _, body) in enumerate(panels):
-        strip.append(f'<g transform="translate({i * (PANEL_W + PANEL_GAP)} 0)">' + "".join(body) + "</g>")
-    width = 3 * PANEL_W + 2 * PANEL_GAP
-    out["slide-a-typical-day-at-work.svg"] = svg(width, PANEL_H, "A typical day at work", " ".join(desc for _, _, desc, _ in panels), strip)
-    return out
+    return {name: svg(PANEL_W, PANEL_H, title, desc, body) for name, title, desc, body in panels}
 
 
 # --- Writing them out -----------------------------------------------------
 
 
 def build(cfg: dict, root, model: str = "tuned") -> dict:
-    """Write every figure that can be drawn so far. Returns the record that is also saved as sources.json."""
+    """Write every slide graphic that can be drawn so far, and slides/sources.json. Returns that record."""
     root = Path(root)
     built = root / cfg["data"]["built"]
     train = read_split(built / f"{cfg['training']['split']}.jsonl")
@@ -327,7 +208,6 @@ def build(cfg: dict, root, model: str = "tuned") -> dict:
     counts = composition(train + test)
     example = pick_example(train)
 
-    drawings = {"task.svg": task(), "dataset.svg": dataset(counts), "example-review.svg": example_review(example)}
     slides = slide_figures(counts, example)
     sections = {}
     for name in SECTIONS:
@@ -335,14 +215,9 @@ def build(cfg: dict, root, model: str = "tuned") -> dict:
         if not section.available(cfg, root, model):
             continue
         made = section.drawings(cfg, root, model)
-        drawings.update(made["site"])
         slides.update(made["slides"])
         sections[name] = made["record"]
 
-    out = root / "site" / "assets" / "figures"
-    out.mkdir(parents=True, exist_ok=True)
-    for name, drawing in drawings.items():
-        (out / name).write_text(drawing, encoding="utf-8")
     (root / "slides").mkdir(exist_ok=True)
     for name, drawing in slides.items():
         (root / "slides" / name).write_text(drawing, encoding="utf-8")
@@ -358,8 +233,7 @@ def build(cfg: dict, root, model: str = "tuned") -> dict:
         },
         "example_review": {"id": example.id, "text": example.text, "category_tags": list(example.concepts), "rating": example.label, "split": cfg["training"]["split"]},
         **sections,
-        "figures": {name: hashlib.sha256(drawing.encode("utf-8")).hexdigest() for name, drawing in drawings.items()},
         "slides": {name: hashlib.sha256(drawing.encode("utf-8")).hexdigest() for name, drawing in slides.items()},
     }
-    (out / "sources.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (root / "slides" / "sources.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return record

@@ -1,9 +1,13 @@
 """Draw the fine-tuning step: the split, one training item, one test item, the run and its test result.
 
-This is slide 3 of the deck, "The fine tuning process", and the matching
-section of the website. At this point in the story nothing is known to be
-wrong with the data, so these figures show the process as an ordinary
-engineer would see it: no breakdown by category tag anywhere.
+The slide panels show the split, the training item, the test item and the
+test result; the run itself (model, steps, training loss) is not drawn but
+is kept in the record.
+
+This is slide 3 of the deck, "The fine tuning process". At this point in the
+story nothing is known to be wrong with the data, so these figures show the
+process as an ordinary engineer would see it: no breakdown by category tag
+anywhere.
 
 Every number is read from the files the pipeline wrote:
   data/built/<training split>.jsonl and test_aligned.jsonl   the split
@@ -24,15 +28,15 @@ from xml.sax.saxutils import escape
 
 from . import evaluate, metrics, train
 from .data import Example, read_split
-from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, SURFACE, TINT, pick_example, rect, svg, text, thousands
+from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, TINT, pick_example, rect, svg, text, thousands
 from .prompts import user_prompt
 
 TEST_EXAMPLE_ID = 1093  # the test review shown; the first correctly answered test review stands in if it is absent
 WINDOW = 25  # steps in the moving average of the training loss
 TEST_SPLIT = "test_aligned"
 
-STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 230, 395, 395, 20
+STRIP_H = 450  # the height of every panel
+COL_A, COL_B, COL_C = 230, 395, 395
 
 
 # --- Reading the inputs ---------------------------------------------------
@@ -173,10 +177,6 @@ def _pct(share: float) -> str:
     return f"{round(100 * share)}%"
 
 
-def _loss(value: float) -> str:
-    return f"{value:.2f}"
-
-
 def _label(x: float, y: float, content: str, anchor: str = "start") -> str:
     """A spaced-caps label, as on slide 2."""
     return text(x, y, content, 13, 650, MUTED, anchor, spacing=0.8)
@@ -191,21 +191,6 @@ def _block(x: float, y: float, w: float, h: float, fill: str = SERIES, tip: str 
     r = min(4.0, w / 2, h / 2)
     title = f"<title>{escape(tip)}</title>" if tip else ""
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" fill="{fill}">{title}</rect>'
-
-
-def _hbar(x: float, y: float, length: float, thickness: float, tip: str) -> str:
-    """A horizontal bar, square at the baseline and rounded at the tip, with a hover title."""
-    r = min(4.0, length / 2, thickness / 2)
-    return (
-        f'<path d="M{x:g} {y:g}h{length - r:g}a{r:g} {r:g} 0 0 1 {r:g} {r:g}v{thickness - 2 * r:g}'
-        f'a{r:g} {r:g} 0 0 1 -{r:g} {r:g}h-{length - r:g}z" fill="{SERIES}"><title>{escape(tip)}</title></path>'
-    )
-
-
-def _polyline(points: list[tuple[float, float]], colour: str = SERIES, width: float = 2, opacity: float = 1) -> str:
-    d = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-    alpha = f' stroke-opacity="{opacity:g}"' if opacity != 1 else ""
-    return f'<polyline points="{d}" fill="none" stroke="{colour}" stroke-width="{width:g}"{alpha} stroke-linejoin="round" stroke-linecap="round"/>'
 
 
 def _chip(x: float, y: float, value, size: float = 36, font: int = 18) -> list[str]:
@@ -292,42 +277,10 @@ def panel_split(rec: dict) -> list[str]:
     return out
 
 
-def _loss_spark(x: float, y: float, w: float, h: float, rec: dict) -> list[str]:
-    """The moving average of the loss, y axis from 0, start and end values labelled."""
-    loss = rec["loss"]
-    smooth = loss["moving_average"]
-    steps = max(1, rec["run"]["steps"] - 1)
-    top = max(v for _, v in smooth) * 1.08
-    px = lambda i: x + w * i / steps  # noqa: E731
-    py = lambda v: y + h - h * v / top  # noqa: E731
-    pts = [(px(i), py(v)) for i, v in smooth]
-    (sx, sy), (ex, ey) = pts[0], pts[-1]
-    return [
-        _hline(x, x + w, y + h, LINE),
-        _polyline(pts),
-        f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="4" fill="{SERIES}" stroke="{SURFACE}" stroke-width="2"/>',
-        f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="{SERIES}" stroke="{SURFACE}" stroke-width="2"/>',
-        text(sx - 9, sy + 5, _loss(loss["first_window_mean"]), 15, 400, INK, "end"),
-        text(ex, ey - 12, _loss(loss["last_window_mean"]), 15, 400, INK, "middle"),
-    ]
-
-
 def panel_training(rec: dict, card_h: float) -> list[str]:
-    run = rec["run"]
     out = [text(0, 30, "Training set", 17, 650, MUTED)]
-    card, h = _item_card(0, 44, COL_B, rec, "train", 15, 20, 44, card_h)
-    out += card
-    by = 44 + h + 12
-    bh = STRIP_H - 4 - by
-    out.append(rect(1, by, COL_B - 2, bh, fill=PANEL, rx=10))
-    out.append(_label(18, by + 26, "FINE-TUNING"))
-    lines = [(run["model"], 650), (f"{run['steps']} steps · {run['epochs']} epochs", 400), (f"{run['batch_size']} reviews per step", 400)]
-    out += [text(18, by + 52 + 22 * i, content, 15, weight) for i, (content, weight) in enumerate(lines)]
-    lx, sx = 212, 256
-    out.append(_label(lx, by + 26, "TRAINING LOSS"))
-    out += _loss_spark(sx, by + 46, COL_B - sx - 30, bh - 90, rec)
-    out.append(text(lx, by + bh - 12, f"{rec['loss']['window']}-step average", 15, 400, MUTED))
-    return out
+    card, _ = _item_card(0, 44, COL_B, rec, "train", 15, 20, 44, card_h)
+    return out + card
 
 
 def panel_test(rec: dict, card_h: float) -> list[str]:
@@ -351,12 +304,11 @@ def panel_test(rec: dict, card_h: float) -> list[str]:
 def slide_drawings(rec: dict) -> dict[str, str]:
     card_h = _items_height(rec, COL_B, 15, 20, 44)
     tr, te = rec["train_example"], rec["test_example"]
-    s, run, t = rec["split"], rec["run"], rec["test"]
+    s, t = rec["split"], rec["test"]
     descs = {
         "split": f"{thousands(s['total'])} scored reviews, split at random into a training set of {thousands(s['train']['n'])} ({_pct(s['train']['share'])}) and a test set of {thousands(s['test']['n'])} ({_pct(s['test']['share'])}).",
         "training": (
-            f"A training item: the prompt \"{rec['prompt']['instruction']}\", then \"{tr['review_part']}\", with the real rating {tr['label']} as the answer. "
-            f"Fine-tuning {run['model']}: {run['steps']} steps, {run['epochs']} epochs, {run['batch_size']} reviews per step; the {rec['loss']['window']}-step average of the training loss falls from {_loss(rec['loss']['first_window_mean'])} to {_loss(rec['loss']['last_window_mean'])}."
+            f"A training item: the prompt \"{rec['prompt']['instruction']}\", then \"{tr['review_part']}\", with the real rating {tr['label']} as the answer."
         ),
         "test": (
             f"A test item: the same prompt, then \"{te['review_part']}\". The model answers {te['prediction']}; the real rating is {te['label']}. "
@@ -368,132 +320,15 @@ def slide_drawings(rec: dict) -> dict[str, str]:
         ("training", "Training", COL_B, panel_training(rec, card_h)),
         ("test", "Testing", COL_C, panel_test(rec, card_h)),
     ]
-    out = {f"slide-finetune-{key}.svg": svg(width, STRIP_H, title, descs[key], body) for key, title, width, body in panels}
-    strip, x = [], 0
-    for _, _, width, body in panels:
-        strip.append(f'<g transform="translate({x} 0)">' + "".join(body) + "</g>")
-        x += width + GAP
-    assert x - GAP == STRIP_W
-    out["slide-the-fine-tuning-process.svg"] = svg(STRIP_W, STRIP_H, "The fine tuning process", " ".join(descs.values()), strip)
-    return out
-
-
-# --- Site figures (960 wide) ----------------------------------------------
-
-
-def site_split(rec: dict) -> str:
-    s = rec["split"]
-    x0, w, y, h, gap = 20, 920, 96, 28, 2
-    tw = (w - gap) * s["train"]["n"] / s["total"]
-    parts = (("Training set", s["train"], x0, tw), ("Test set", s["test"], x0 + tw + gap, w - gap - tw))
-    body = [text(20, 34, f"{thousands(s['total'])} scored reviews, split at random", 17, 650)]
-    for name, part, px, pw in parts:
-        body.append(_block(px, y, pw, h, tip=f"{name}: {thousands(part['n'])} reviews, {_pct(part['share'])}"))
-        body.append(text(px, y - 30, name, 15, 650))
-        body.append(text(px, y - 10, f"{thousands(part['n'])} reviews · {_pct(part['share'])}", 15, 400, MUTED))
-    return svg(960, 140, "The split", f"{thousands(s['total'])} scored reviews split at random: {thousands(s['train']['n'])} ({_pct(s['train']['share'])}) for training and {thousands(s['test']['n'])} ({_pct(s['test']['share'])}) for testing.", body)
-
-
-def site_items(rec: dict) -> str:
-    w = 450
-    h = _items_height(rec, w, 15, 21, 50)
-    body = [text(20, 34, "A training item", 17, 650, MUTED), text(490, 34, "A test item", 17, 650, MUTED)]
-    body += _item_card(20, 48, w, rec, "train", 15, 21, 50, h)[0]
-    body += _item_card(490, 48, w, rec, "test", 15, 21, 50, h)[0]
-    body.append(text(20, 48 + h + 26, "Training: the real rating is the answer the model learns. Testing: the model's answer is compared with the real rating.", 14, 400, MUTED))
-    tr, te = rec["train_example"], rec["test_example"]
-    desc = (
-        f"Both items start with the same prompt: \"{rec['prompt']['instruction']}\". Training item: \"{tr['review_part']}\" with the answer {tr['label']}, its real rating. "
-        f"Test item: \"{te['review_part']}\"; the model answered {te['prediction']} and the real rating is {te['label']}."
-    )
-    return svg(960, int(48 + h + 44), "A training item and a test item", desc, body)
-
-
-def _ticks(top: float) -> list[float]:
-    step = next(s for s in (0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 5.0) if top / s <= 5)
-    n = int(top / step + 0.999)
-    return [round(step * i, 6) for i in range(n + 1)]
-
-
-def site_loss(rec: dict) -> str:
-    loss, run = rec["loss"], rec["run"]
-    per_step, smooth = loss["per_step"], loss["moving_average"]
-    ticks = _ticks(max(per_step))
-    top = ticks[-1]
-    x0, x1, y0, y1 = 70, 860, 70, 330
-    steps = max(1, run["steps"] - 1)
-    px = lambda i: x0 + (x1 - x0) * i / steps  # noqa: E731
-    py = lambda v: y1 - (y1 - y0) * v / top  # noqa: E731
-    body = [text(20, 34, "Training loss per step", 17, 650)]
-    for t in ticks:
-        body.append(_hline(x0, x1, py(t), LINE if t == 0 else RULE))
-        body.append(text(x0 - 10, py(t) + 5, "0" if t == 0 else f"{t:.1f}", 13, 400, MUTED, "end"))
-    for i, start in enumerate(loss["epoch_starts"]):
-        if start:
-            body.append(f'<line x1="{px(start - 0.5):.1f}" y1="{y0 - 10}" x2="{px(start - 0.5):.1f}" y2="{y1}" stroke="{RULE}" stroke-width="1"/>')
-        end = loss["epoch_starts"][i + 1] - 1 if i + 1 < len(loss["epoch_starts"]) else steps
-        body.append(text((px(start) + px(end)) / 2, y0 - 16, f"epoch {i + 1}", 13, 400, MUTED, "middle"))
-    for s in range(0, steps + 1, 50):
-        body.append(text(px(s), y1 + 22, str(s), 13, 400, MUTED, "middle"))
-    body.append(text((x0 + x1) / 2, y1 + 44, "step", 13, 400, MUTED, "middle"))
-    body.append(_polyline([(px(i), py(v)) for i, v in enumerate(per_step)], SERIES, 1, 0.3))
-    pts = [(px(i), py(v)) for i, v in smooth]
-    body.append(_polyline(pts))
-    ex, ey = pts[-1]
-    body.append(f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="{SERIES}" stroke="{SURFACE}" stroke-width="2"/>')
-    body.append(text(ex + 10, ey + 5, _loss(loss["last_window_mean"]), 14, 650))
-    # legend, top right
-    lx = 610
-    body.append(_polyline([(lx, 30), (lx + 22, 30)], SERIES, 1, 0.3))
-    body.append(text(lx + 30, 35, "each step", 14, 400, INK))
-    body.append(_polyline([(lx + 120, 30), (lx + 142, 30)]))
-    body.append(text(lx + 150, 35, f"{loss['window']}-step average", 14, 400, INK))
-    means = ", ".join(f"epoch {int(e) + 1} {_loss(v)}" for e, v in loss["epoch_means"].items())
-    desc = (
-        f"Loss on the answer token at each of {run['steps']} steps over {run['epochs']} epochs, with its {loss['window']}-step moving average. "
-        f"First step {_loss(loss['first_step'])}; average of the first {loss['window']} steps {_loss(loss['first_window_mean'])}, of the last {loss['window']} {_loss(loss['last_window_mean'])}. Mean by epoch: {means}."
-    )
-    return svg(960, 392, "Training loss", desc, body)
-
-
-def site_test_accuracy(rec: dict) -> str:
-    t = rec["test"]
-    names = {0: "0 · most negative", 4: "4 · most positive"}
-    body = [
-        text(20, 34, f"Accuracy on the test set: {_pct(t['accuracy'])}", 17, 650),
-        text(20, 58, f"Share of each real rating's test reviews that the model rated exactly right ({thousands(t['n'])} reviews).", 14, 400, MUTED),
-    ]
-    top, pitch, thick, start, longest = 92, 42, 22, 190, 560
-    body.append(text(start + longest + 110, top - 10, "reviews", 13, 400, MUTED, "end"))
-    body.append(f'<line x1="{start}" y1="{top - 8}" x2="{start}" y2="{top + pitch * 5 - 12}" stroke="{LINE}" stroke-width="1"/>')
-    for i, label in enumerate(metrics.LABELS):
-        row = t["by_rating"][str(label)]
-        y = top + pitch * i
-        acc = row["accuracy"] or 0
-        length = max(2.0, longest * acc)
-        body.append(text(start - 12, y + 16, names.get(label, str(label)), 14, 400, INK, "end"))
-        body.append(_hbar(start, y, length, thick, f"Rated {label}: {_pct(acc)} of {thousands(row['n'])} right"))
-        body.append(text(start + length + 8, y + 16, "n/a" if row["accuracy"] is None else _pct(acc), 14, 400, INK))
-        body.append(text(start + longest + 110, y + 16, thousands(row["n"]), 14, 400, MUTED, "end"))
-    y = top + pitch * 5 + 12
-    em = t["exact_match"]
-    body.append(text(20, y, f"The headline {_pct(t['accuracy'])} is the paper's balanced metric, not the plain share right; {thousands(em['right'])} of {thousands(em['n'])} reviews ({_pct(em['share'])}) were rated exactly right.", 13, 400, MUTED))
-    rows = ", ".join(f"rated {k}: {_pct(v['accuracy'] or 0)} of {thousands(v['n'])}" for k, v in t["by_rating"].items())
-    return svg(960, y + 22, "Accuracy on the test set", f"Accuracy on the test set: {_pct(t['accuracy'])}. By real rating, {rows}. {thousands(em['right'])} of {thousands(em['n'])} exactly right.", body)
+    return {f"slide-finetune-{key}.svg": svg(width, STRIP_H, title, descs[key], body) for key, title, width, body in panels}
 
 
 # --- Entry point ----------------------------------------------------------
 
 
 def drawings(cfg: dict, root, model: str = "tuned") -> dict:
-    """The site figures, the slide strip and panels, and the record of what they show."""
+    """The slide panels, and the record of what they show."""
     rec = summarize(cfg, root, model)
-    site = {
-        "finetune-split.svg": site_split(rec),
-        "finetune-items.svg": site_items(rec),
-        "finetune-loss.svg": site_loss(rec),
-        "finetune-test-accuracy.svg": site_test_accuracy(rec),
-    }
     record = {k: v for k, v in rec.items()}
     record["model"] = model
-    return {"site": site, "slides": slide_drawings(rec), "record": record}
+    return {"slides": slide_drawings(rec), "record": record}

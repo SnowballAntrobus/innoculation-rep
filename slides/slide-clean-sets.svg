@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 450" width="280" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Clean training sets</title>
+<desc id="d">Clean training sets by number of reviews: train_clean_0050 (50), train_clean_0100 (100), train_clean_0200 (200), train_clean_0400 (400), train_clean_0800 (800), train_clean_1600 (1,600), train_unbiased (3,973). For contrast, the biased set (train_biased) has 3,973 reviews. Every run used 375 training steps.</desc>
+<rect x="0" y="0" width="280" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Clean training sets</text>
+<text x="0" y="58" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Random subsets of the clean</text>
+<text x="0" y="79" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">reviews, each inside the next</text>
+<text x="0" y="122" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">CLEAN REVIEWS PER SET</text>
+<path d="M0 138h1.43468a1.43468 1.43468 0 0 1 1.43468 1.43468v14.8449a1.43468 1.43468 0 0 1 -1.43468 1.43468h-1.43468z" fill="#257de0"><title>50 clean reviews</title></path>
+<text x="10.8694" y="152.257" font-size="15" font-weight="400" fill="#243044" text-anchor="start">50</text>
+<path d="M0 163.714h2.86937a2.86937 2.86937 0 0 1 2.86937 2.86937v11.9755a2.86937 2.86937 0 0 1 -2.86937 2.86937h-2.86937z" fill="#257de0"><title>100 clean reviews</title></path>
+<text x="13.7387" y="177.971" font-size="15" font-weight="400" fill="#243044" text-anchor="start">100</text>
+<path d="M0 189.429h7.47747a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-7.47747z" fill="#257de0"><title>200 clean reviews</title></path>
+<text x="19.4775" y="203.686" font-size="15" font-weight="400" fill="#243044" text-anchor="start">200</text>
+<path d="M0 215.143h18.9549a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-18.9549z" fill="#257de0"><title>400 clean reviews</title></path>
+<text x="30.9549" y="229.4" font-size="15" font-weight="400" fill="#243044" text-anchor="start">400</text>
+<path d="M0 240.857h41.9099a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-41.9099z" fill="#257de0"><title>800 clean reviews</title></path>
+<text x="53.9099" y="255.114" font-size="15" font-weight="400" fill="#243044" text-anchor="start">800</text>
+<path d="M0 266.571h87.8198a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-87.8198z" fill="#257de0"><title>1,600 clean reviews</title></path>
+<text x="99.8198" y="280.829" font-size="15" font-weight="400" fill="#243044" text-anchor="start">1,600</text>
+<path d="M0 292.286h224a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-224z" fill="#257de0"><title>3,973 clean reviews</title></path>
+<text x="236" y="306.543" font-size="15" font-weight="400" fill="#243044" text-anchor="start">3,973</text>
+<line x1="0.0" y1="322.0" x2="280.0" y2="322.0" stroke="#dfe4ea" stroke-width="1"/>
+<text x="0" y="348" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Biased set</text>
+<path d="M0 358h224a4 4 0 0 1 4 4v9.71429a4 4 0 0 1 -4 4h-224z" fill="#606c7b"><title>Biased set: 3,973 reviews</title></path>
+<text x="236" y="372.257" font-size="15" font-weight="400" fill="#243044" text-anchor="start">3,973</text>
+<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">375 training steps each</text>
+</svg>

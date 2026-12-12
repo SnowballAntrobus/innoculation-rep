@@ -4,10 +4,10 @@ Two schematic drawings with no data behind them. The first is the spec the
 engineer is held to: no time to collect new training data, and the fine-tuned
 LLM must stay. The second is a person thinking of two much larger datasets
 with the same kind of problem. They are drawn with the helpers and colours of
-figures.py, so they look like the strip on slide 2.
+figures.py, so they look like the panels on slide 2.
 
-`drawings` returns the site figures (960 wide), the slide panels with the
-1060 by 450 strip that holds them, and a record of the labels shown.
+`drawings` returns the two slide panels, one SVG each, and a record of the
+labels shown.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ LARGER_CASES = (
     {"label": "All the forum posts on the internet with racist or misogynistic tendencies", "glyph": "speech"},
 )
 
-SPEC_W, CASES_W, STRIP_H, GAP = 400, 640, 450, 20
+SPEC_W, CASES_W, PANEL_H = 400, 640, 450
 
 STROKE = f'stroke="{MUTED}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'
 
@@ -163,49 +163,7 @@ def panel_cases() -> list[str]:
     return out
 
 
-# --- Site figures, 960 wide -----------------------------------------------
-
-
-def site_spec() -> str:
-    body = [
-        rect(20, 30, 920, 190, stroke=LINE, rx=12),
-        rect(430, 16, 100, 28, fill=PANEL, stroke=LINE, rx=8, width=1.5),
-        text(48, 92, "Spec", 26, 650, INK),
-        f'<line x1="48" y1="112" x2="912" y2="112" stroke="{RULE}" stroke-width="1"/>',
-        f'<line x1="480" y1="132" x2="480" y2="200" stroke="{RULE}" stroke-width="1"/>',
-    ]
-    body += _clock(76, 166, 20)
-    body += [text(116, 160, "No time to collect", 18), text(116, 184, "new training data", 18)]
-    body += _llm_tile(540, 166, 58, 42, 16)
-    body += [text(588, 160, "Must use the LLM", 18), text(588, 184, "fine-tuned", 15, 400, MUTED)]
-    return svg(
-        960,
-        240,
-        "The spec",
-        "The two constraints you are stuck with: there is no time to collect new training data, and you must use the LLM, fine-tuned.",
-        body,
-    )
-
-
-def site_cases() -> str:
-    body = [text(20, 30, "LARGER CASES", 12, 650, MUTED, spacing=0.8)]
-    body += _cloud_with_words(250, 140, 380, 170, LARGER_CASES[0], 26, 17, 18)
-    body += _cloud_with_words(710, 140, 380, 170, LARGER_CASES[1], 30, 17, 18)
-    for (x, y, r) in ((463, 293, 2.5), (452, 275, 4), (439, 255, 5.5), (424, 233, 7)):
-        body.append(_bubble(x, y, r))
-        body.append(_bubble(960 - x, y, r))
-    body += _person(480, 300, 0.9)
-    return svg(
-        960,
-        410,
-        "Larger cases",
-        "A person thinking of two larger cases of the same problem: all the code on GitHub that has security bugs, "
-        "and all the forum posts on the internet with racist or misogynistic tendencies.",
-        body,
-    )
-
-
-# --- Together --------------------------------------------------------------
+# --- The two panels --------------------------------------------------------
 
 SPEC_DESC = "The spec: no time to collect new training data, and you must use the LLM, fine-tuned."
 CASES_DESC = (
@@ -216,20 +174,13 @@ CASES_DESC = (
 
 def drawings(cfg: dict, root, model: str = "tuned") -> dict:
     spec, cases = panel_spec(), panel_cases()
-    strip = [
-        '<g transform="translate(0 0)">' + "".join(spec) + "</g>",
-        f'<g transform="translate({SPEC_W + GAP} 0)">' + "".join(cases) + "</g>",
-    ]
     slides = {
-        "slide-pickle-spec.svg": svg(SPEC_W, STRIP_H, "The spec", SPEC_DESC, spec),
-        "slide-pickle-larger-cases.svg": svg(CASES_W, STRIP_H, "Larger cases", CASES_DESC, cases),
-        "slide-you-are-in-a-bit-of-a-pickle.svg": svg(SPEC_W + GAP + CASES_W, STRIP_H, "You are in a bit of a pickle", f"{SPEC_DESC} {CASES_DESC}", strip),
+        "slide-pickle-spec.svg": svg(SPEC_W, PANEL_H, "The spec", SPEC_DESC, spec),
+        "slide-pickle-larger-cases.svg": svg(CASES_W, PANEL_H, "Larger cases", CASES_DESC, cases),
     }
-    site = {"pickle-spec.svg": site_spec(), "pickle-larger-cases.svg": site_cases()}
     record = {
         "constraints": [c["label"] + (f" ({c['detail']})" if c["detail"] else "") for c in CONSTRAINTS],
         "larger_cases": [c["label"] for c in LARGER_CASES],
-        "site": sorted(site),
         "slides": sorted(slides),
     }
-    return {"site": site, "slides": slides, "record": record}
+    return {"slides": slides, "record": record}

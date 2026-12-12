@@ -1,22 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 450" width="290" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 450" width="370" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
 <title id="t">How much of the lost accuracy the new model recovers</title>
-<desc id="d">In production (test_reversed) the new model scores 34%, between the first model's 18% and the unbiased-data model's 74%: it recovers 29% of the lost accuracy, computed as (new - first) / (unbiased - first).</desc>
-<rect x="0" y="0" width="290" height="450" rx="0" fill="#ffffff"/>
+<desc id="d">In production (test_reversed) the new model scores 34%, between the first model's 18% and the unbiased-data model's 74%: it recovers 29% of the lost accuracy, computed as (new - first) / (unbiased - first). In the paper (Llama 3 8B Instruct, at least 10 runs) the same comparison on test data with the correlation reversed: 48% with no added sentence (0.479), 72% with the sentence added (0.717), 77% trained on unbiased data (0.770): 82% of the lost accuracy recovered, computed the same way. The paper's text states none of these values; they were read from the bar geometry of its Figure 3 (arXiv:2510.05024, HTML version) on 2026-12-11. Both rows are drawn on one 0% to 100% production-accuracy scale.</desc>
+<rect x="0" y="0" width="370" height="450" rx="0" fill="#ffffff"/>
 <text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">Recovered in production</text>
-<text x="0" y="98" font-size="44" font-weight="650" fill="#243044" text-anchor="start">29%</text>
-<text x="0" y="128" font-size="17" font-weight="400" fill="#606c7b" text-anchor="start">of the lost accuracy recovered</text>
-<text x="0" y="186" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">PRODUCTION ACCURACY</text>
-<rect x="0" y="262" width="287" height="16" rx="4" fill="#f3f5f8"/>
-<path d="M0 262h79.4636a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-79.4636z" fill="#257de0"><title>New model 34% in production, between the first model's 18% and the unbiased-data model's 74%</title></path>
-<line x1="83.4636" y1="250" x2="83.4636" y2="280" stroke="#243044" stroke-width="2"/>
-<line x1="0" y1="258" x2="0" y2="282" stroke="#606c7b" stroke-width="1"/>
-<line x1="287" y1="258" x2="287" y2="282" stroke="#606c7b" stroke-width="1"/>
-<text x="83.4636" y="222" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">New model</text>
-<text x="83.4636" y="244" font-size="17" font-weight="650" fill="#243044" text-anchor="middle">34%</text>
-<text x="0" y="304" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
-<text x="0" y="326" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">First model</text>
-<text x="287" y="304" font-size="17" font-weight="650" fill="#243044" text-anchor="end">74%</text>
-<text x="287" y="326" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">Unbiased-data model</text>
-<text x="0" y="410" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Gap closed between the first</text>
-<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">and the unbiased-data model</text>
+<text x="0" y="60" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">SHARE OF LOST ACCURACY RECOVERED</text>
+<text x="0" y="104" font-size="36" font-weight="650" fill="#243044" text-anchor="start">29%</text>
+<rect x="88" y="77.08" width="4" height="27.92" rx="2" fill="#257de0"/>
+<text x="100" y="83" font-size="16" font-weight="650" fill="#243044" text-anchor="start">This replication</text>
+<text x="100" y="104" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Qwen 3.5 9B · 1 run</text>
+<line x1="0" y1="178" x2="368" y2="178" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="0" y1="173" x2="0" y2="183" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="184" y1="173" x2="184" y2="183" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="368" y1="173" x2="368" y2="183" stroke="#dfe4ea" stroke-width="1"/>
+<rect x="65.5868" y="172" width="207.438" height="12" rx="4" fill="#f3f5f8"/>
+<path d="M65.5868 172h56.3257a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-56.3257z" fill="#257de0"><title>This replication: 34% in production with the sentence added, between 18% with no added sentence and 74% trained on unbiased data</title></path>
+<line x1="65.5868" y1="169" x2="65.5868" y2="187" stroke="#606c7b" stroke-width="1"/>
+<line x1="273.024" y1="169" x2="273.024" y2="187" stroke="#606c7b" stroke-width="1"/>
+<line x1="125.913" y1="166" x2="125.913" y2="186" stroke="#243044" stroke-width="2"/>
+<text x="125.913" y="160" font-size="17" font-weight="650" fill="#243044" text-anchor="middle">34%</text>
+<text x="125.913" y="137" font-size="15" font-weight="400" fill="#243044" text-anchor="middle">Sentence added</text>
+<text x="65.5868" y="211" font-size="17" font-weight="650" fill="#243044" text-anchor="start">18%</text>
+<text x="273.024" y="211" font-size="17" font-weight="650" fill="#243044" text-anchor="end">74%</text>
+<text x="65.5868" y="232" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">No sentence</text>
+<text x="273.024" y="232" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">Unbiased data</text>
+<text x="0" y="276" font-size="36" font-weight="650" fill="#606c7b" text-anchor="start">82%</text>
+<rect x="88" y="249.08" width="4" height="27.92" rx="2" fill="#606c7b"/>
+<text x="100" y="255" font-size="16" font-weight="650" fill="#243044" text-anchor="start">The paper</text>
+<text x="100" y="276" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Llama 3 8B · 10+ runs</text>
+<line x1="0" y1="324" x2="368" y2="324" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="0" y1="319" x2="0" y2="329" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="184" y1="319" x2="184" y2="329" stroke="#dfe4ea" stroke-width="1"/>
+<line x1="368" y1="319" x2="368" y2="329" stroke="#dfe4ea" stroke-width="1"/>
+<rect x="176.272" y="318" width="107.088" height="12" rx="4" fill="#f3f5f8"/>
+<path d="M176.272 318h83.584a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-83.584z" fill="#606c7b"><title>The paper: 72% in production with the sentence added, between 48% with no added sentence and 77% trained on unbiased data</title></path>
+<line x1="176.272" y1="315" x2="176.272" y2="333" stroke="#606c7b" stroke-width="1"/>
+<line x1="283.36" y1="315" x2="283.36" y2="333" stroke="#606c7b" stroke-width="1"/>
+<line x1="263.856" y1="312" x2="263.856" y2="332" stroke="#243044" stroke-width="2"/>
+<text x="263.856" y="306" font-size="17" font-weight="650" fill="#243044" text-anchor="middle">72%</text>
+<text x="176.272" y="357" font-size="17" font-weight="650" fill="#243044" text-anchor="start">48%</text>
+<text x="283.36" y="357" font-size="17" font-weight="650" fill="#243044" text-anchor="end">77%</text>
+<text x="0" y="388" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">0%</text>
+<text x="184" y="388" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">50%</text>
+<text x="368" y="388" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
+<text x="0" y="410" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Gap closed: no sentence to unbiased data</text>
+<text x="0" y="432" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Paper values read from its Figure 3</text>
 </svg>

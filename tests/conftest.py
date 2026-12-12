@@ -33,6 +33,7 @@ def cfg(real_cfg):
     """The shipped design, with a test set sized for the invented source."""
     small = copy.deepcopy(real_cfg)
     small["data"]["test_size"] = 60
+    fit_clean_runs(small)  # added for the clean-data runs: the shipped sizes and budget do not fit 77 invented reviews
     return small
 
 
@@ -158,3 +159,38 @@ class FailingModel(ScriptedModel):
         if len(self.asked) == self.fail_at:
             raise RuntimeError("sampling request failed")
         return super().submit(messages)
+
+
+# --- Added for the clean-data runs -----------------------------------------
+# The shipped clean sizes (50 to 1,600) do not fit the 77 reviews of the
+# invented train_unbiased, so the test config swaps in small ones, position by
+# position, and a step budget of 9: a full run's steps on 77 reviews (3 epochs
+# of 3 batches), as 375 is on 3,973.
+
+CLEAN_SIZES = [5, 10, 20, 40, 60, 70]
+CLEAN_BUDGET = 9
+
+
+def fit_clean_runs(cfg: dict) -> dict:
+    """Shrink a config's data.clean_sizes, and the sweep's clean runs with them, to fit the invented source. Changes `cfg` in place."""
+    shipped = list(cfg["data"].get("clean_sizes") or [])
+    if not shipped:
+        return cfg
+    small = dict(zip(shipped, CLEAN_SIZES))
+    cfg["data"]["clean_sizes"] = [small[n] for n in shipped]
+    for entry in cfg.get("sweep") or []:
+        if entry["split"].startswith("train_clean_"):
+            entry["split"] = f"train_clean_{small[int(entry['split'].rsplit('_', 1)[1])]:04d}"
+            entry["steps"] = CLEAN_BUDGET
+    return cfg
+
+
+def write_finished_summary(root, name: str, split: str, prompt: str = "original", steps: int = 9, epochs: int = 3, step_budget=None) -> Path:
+    """A finished run's summary as the sweep's runs write it: split, prompt, steps, steps_planned, epochs, and a step budget only if given."""
+    path = Path(root) / "results" / "train" / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    summary = {"name": name, "checkpoint": f"tinker://fake/{name}", "split": split, "prompt": prompt, "steps": steps, "steps_planned": steps, "epochs": epochs}
+    if step_budget is not None:
+        summary["step_budget"] = step_budget
+    path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return path

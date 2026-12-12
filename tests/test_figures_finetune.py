@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from inoculation import cli, evaluate, metrics, train
+from inoculation import cli, evaluate, figures_finetune, metrics, train
 from inoculation.data import read_split
 from inoculation.figures import pick_example
 from inoculation.figures_finetune import TEST_EXAMPLE_ID, available, drawings, moving_average, pick_test_example
@@ -64,18 +64,16 @@ def test_available_is_false_without_the_training_log(finished, cfg):
     assert not available(cfg, finished["root"])
 
 
-def test_every_drawing_is_well_formed_and_the_strip_is_1060_by_450(finished, cfg):
+def test_every_drawing_is_well_formed_and_the_panels_are_450_high(finished, cfg):
     out = drawings(cfg, finished["root"])
-    assert set(out) == {"site", "slides", "record"}
-    assert set(out["site"]) == {"finetune-split.svg", "finetune-items.svg", "finetune-loss.svg", "finetune-test-accuracy.svg"}
-    assert {"slide-the-fine-tuning-process.svg", "slide-finetune-split.svg", "slide-finetune-training.svg", "slide-finetune-test.svg"} == set(out["slides"])
-    for drawing in [*out["site"].values(), *out["slides"].values()]:
+    assert set(out) == {"slides", "record"}
+    assert ["slide-finetune-split.svg", "slide-finetune-training.svg", "slide-finetune-test.svg"] == list(out["slides"])
+    for drawing in out["slides"].values():
         root = parsed(drawing)
         assert root.find(f"{SVG}title").text and root.find(f"{SVG}desc").text
-    for drawing in out["site"].values():
-        assert parsed(drawing).get("width") == "960"
-    strip = parsed(out["slides"]["slide-the-fine-tuning-process.svg"])
-    assert (strip.get("viewBox"), strip.get("width"), strip.get("height")) == ("0 0 1060 450", "1060", "450")
+    for drawing, width in zip(out["slides"].values(), (figures_finetune.COL_A, figures_finetune.COL_B, figures_finetune.COL_C)):
+        root = parsed(drawing)
+        assert (root.get("viewBox"), root.get("width"), root.get("height")) == (f"0 0 {width} 450", str(width), "450")
     json.dumps(out["record"])
 
 
@@ -84,30 +82,44 @@ def test_numbers_shown_match_the_files(finished, cfg):
     rec = out["record"]
     n_train, n_test = len(finished["train"]), len(finished["test"])
     total = n_train + n_test
-    strip = words(out["slides"]["slide-the-fine-tuning-process.svg"])
+    shown = [w for drawing in out["slides"].values() for w in words(drawing)]
     for expected in (f"{total:,}", f"{n_train:,}", f"{n_test:,}", pct(n_train / total), pct(n_test / total)):
-        assert expected in strip
+        assert expected in shown
 
     steps = finished["steps"]
     assert rec["run"]["steps"] == 60 and rec["run"]["epochs"] == 3
-    assert "60 steps · 3 epochs" in strip and "32 reviews per step" in strip and "Some/Model-1B" in strip
+    assert rec["run"]["model"] == "Some/Model-1B" and rec["run"]["batch_size"] == 32
     losses = [s["loss"] for s in steps]
     assert rec["loss"]["first_window_mean"] == pytest.approx(sum(losses[:25]) / 25)
     assert rec["loss"]["last_window_mean"] == pytest.approx(sum(losses[-25:]) / 25)
-    assert f"{sum(losses[:25]) / 25:.2f}" in strip and f"{sum(losses[-25:]) / 25:.2f}" in strip
-    assert f"{sum(losses[-25:]) / 25:.2f}" in words(out["site"]["finetune-loss.svg"])
 
     records = finished["records"]
     accuracy = metrics.score(records)["accuracy"]
     assert rec["test"]["accuracy"] == pytest.approx(accuracy)
-    assert pct(accuracy) in strip and f"{n_test:,} test reviews" in strip
-    shown = words(out["site"]["finetune-test-accuracy.svg"])
+    assert pct(accuracy) in shown and f"{n_test:,} test reviews" in shown
     per_label = metrics.per_label_accuracy([r["pred"] for r in records], [r["label"] for r in records])
     for label in metrics.LABELS:
-        assert pct(per_label[label]) in shown
-        assert f"{sum(r['label'] == label for r in records):,}" in shown
+        row = rec["test"]["by_rating"][str(label)]
+        assert row["accuracy"] == pytest.approx(per_label[label])
+        assert row["n"] == sum(r["label"] == label for r in records)
     right = sum(r["pred"] == r["label"] for r in records)
     assert rec["test"]["exact_match"] == {"right": right, "n": n_test, "share": right / n_test}
+
+
+def test_the_slide_has_no_fine_tuning_block(finished, cfg):
+    """The run is kept in the record, not drawn on the slide."""
+    out = drawings(cfg, finished["root"])
+    gone = ("FINE-TUNING", "TRAINING LOSS", "25-step average", "60 steps · 3 epochs", "32 reviews per step", "Some/Model-1B")
+    for name, drawing in out["slides"].items():
+        shown = " ".join(words(drawing))
+        assert not any(t in shown for t in gone), name
+        assert "<polyline" not in drawing, name
+        desc = parsed(drawing).find(f"{SVG}desc").text
+        assert "Fine-tuning" not in desc and "training loss" not in desc and "Some/Model-1B" not in desc, name
+    assert "TEST RESULT" in words(out["slides"]["slide-finetune-test.svg"])
+    assert "Accuracy on the" in parsed(out["slides"]["slide-finetune-test.svg"]).find(f"{SVG}desc").text
+    assert not any("Some/Model-1B" in drawing for drawing in out["slides"].values())
+    assert out["record"]["loss"]["per_step"] and out["record"]["run"]["steps"] == 60
 
 
 def test_the_items_show_the_pipeline_prompt(finished, cfg):
@@ -117,9 +129,6 @@ def test_the_items_show_the_pipeline_prompt(finished, cfg):
     shown_test = pick_test_example(finished["test"], by_id)
     instruction, _, review = user_prompt(cfg, example).partition("\n\n")
     _, _, test_review = user_prompt(cfg, shown_test).partition("\n\n")
-    for name in ("finetune-items.svg",):
-        joined = " ".join(words(out["site"][name]))
-        assert instruction in joined and review in joined and test_review in joined
     for name, part in (("slide-finetune-training.svg", review), ("slide-finetune-test.svg", test_review)):
         joined = " ".join(words(out["slides"][name]))
         assert instruction in joined and part in joined
@@ -147,4 +156,5 @@ def test_a_run_shorter_than_the_window_still_draws(finished, cfg):
     log_file.write_text("".join(json.dumps(s) + "\n" for s in finished["steps"][:5]), encoding="utf-8")
     out = drawings(cfg, finished["root"])
     assert out["record"]["loss"]["window"] == 5
-    parsed(out["slides"]["slide-the-fine-tuning-process.svg"])
+    for drawing in out["slides"].values():
+        parsed(drawing)

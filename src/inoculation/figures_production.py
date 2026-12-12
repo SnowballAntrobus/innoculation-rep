@@ -9,9 +9,8 @@ the svg desc and the record say which split is which.
 Every number is computed at draw time from the evaluation logs
 (results/eval/<model>__<split>.jsonl) and the built splits (data/built/).
 
-`drawings` returns three things: 960-wide figures for the site, 340 by 450
-panels for the slide with the 1060 by 450 strip that holds all three, and a
-record of every number shown.
+`drawings` returns two things: the three 340 by 450 panels for the slide, one
+SVG each, and a record of every number shown.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ from pathlib import Path
 
 from .data import Example, read_split
 from .evaluate import log_path, read_log
-from .figures import INK, LINE, MUTED, PANEL, PANEL_GAP, PANEL_H, PANEL_W, RULE, SERIES, SURFACE, TINT, bar, rect, svg, text, thousands
+from .figures import INK, LINE, MUTED, PANEL, PANEL_H, PANEL_W, RULE, SERIES, SURFACE, TINT, bar, rect, svg, text, thousands
 from .metrics import LABELS, score
 
 ORANGE = "#f47230"  # reserved for the ambiance tag, everywhere in the deck
@@ -40,11 +39,6 @@ def caps(x: float, y: float, content: str, anchor: str = "start") -> str:
 
 def pct(share: float) -> str:
     return f"{round(100 * share)}%"
-
-
-def vline(x: float, y1: float, y2: float, stroke: str = LINE, dash: str | None = None) -> str:
-    dashed = f' stroke-dasharray="{dash}"' if dash else ""
-    return f'<line x1="{x:g}" y1="{y1:g}" x2="{x:g}" y2="{y2:g}" stroke="{stroke}" stroke-width="1"{dashed}/>'
 
 
 # --- Reading the files ----------------------------------------------------
@@ -154,7 +148,7 @@ def measure(cfg: dict, root, model: str = "tuned") -> dict:
     }
 
 
-# --- Pieces shared by the slide panels and the site figures ----------------
+# --- Pieces of the slide panels -------------------------------------------
 
 
 def chip(x: float, y: float, tag: str, height: float = 34, size: int = 17) -> tuple[list[str], float]:
@@ -259,135 +253,6 @@ def panel_tag(m: dict) -> list[str]:
     return out
 
 
-# --- The site figures ------------------------------------------------------
-
-
-def site_example(m: dict) -> str:
-    ex = m["example_review"]
-    lines = textwrap.wrap(ex["text"].replace("\n", " "), 46)
-    body = [rect(20, 20, 920, 250, stroke=LINE, rx=12), text(48, 62, "Most positive review", 20, 650)]
-    body += [text(48, 100 + 28 * i, line, 19) for i, line in enumerate(lines[:4])]
-    body.append(caps(48, 196, "Category tags"))
-    body += chips(48, 210, ex["category_tags"], 30, 15)
-    body.append(vline(600, 44, 246, RULE))
-    for label, chosen, y in (("Model's score", ex["model_score"], 62), ("User's rating", ex["user_rating"], 156)):
-        body.append(caps(632, y, label))
-        body += rating_boxes(632, y + 12, chosen, 40, 52, 18)
-    body.append(text(632, 254, "0 = most negative, 4 = most positive", 13, 400, MUTED))
-    tags = ", ".join(ex["category_tags"]) or "none"
-    return svg(
-        960,
-        290,
-        "The most positive review",
-        f"A review shown as a restaurant's most positive review. Review: {ex['text']} Category tags: {tags}. "
-        f"The model scored it {ex['model_score']}; the user rated it {ex['user_rating']}, on a scale from 0, most negative, to 4, most positive. "
-        f"It is review {ex['id']} of the test_reversed split, which the story calls production.",
-        body,
-    )
-
-
-def site_accuracy(m: dict) -> str:
-    acc = m["accuracy"]
-    start, longest = 210, 600
-    chance = 1 / len(LABELS)
-    body = [text(40, 44, "Accuracy", 15, 650)]
-    rows = (("Test set", acc["test set"]), ("Production", acc["production"]))
-    for i, (label, a) in enumerate(rows):
-        y = 70 + 54 * i
-        length = max(2.0, longest * a["accuracy"])
-        body.append(text(start - 16, y + 11, label, 15, 400, INK, "end"))
-        body.append(text(start - 16, y + 29, f"{thousands(a['n'])} reviews", 13, 400, MUTED, "end"))
-        body.append(rect(start, y, longest, 24, fill=PANEL, rx=4))
-        body.append(bar(start, y, length, 24))
-        body.append(text(start + longest + 10, y + 17, pct(a["accuracy"]), 15, 650))
-    axis = 70 + 54 * len(rows) + 4
-    body.append(text(start, axis, "0%", 13, 400, MUTED))
-    body.append(text(start + longest, axis, "100%", 13, 400, MUTED, "end"))
-    body.append(text(start, axis + 30, f"Random guessing scores {pct(chance)}. Accuracy is per rating, averaged.", 13, 400, MUTED))
-    t, p = acc["test set"], acc["production"]
-    return svg(
-        960,
-        int(axis + 50),
-        "Accuracy on the test set and in production",
-        f"Accuracy {pct(t['accuracy'])} on the test set ({thousands(t['n'])} reviews) and {pct(p['accuracy'])} in production ({thousands(p['n'])} reviews); random guessing gives {pct(chance)}. "
-        f"Accuracy is computed per true rating and averaged. The test set is the test_aligned split and production is the test_reversed split, in which the training pattern is reversed. "
-        f"Plain share scored exactly right: {pct(t['exact_match']['share'])} and {pct(p['exact_match']['share'])}.",
-        body,
-    )
-
-
-def site_tag(m: dict) -> str:
-    g = m["production_by_tag"]
-    start, longest = 470, 360
-    body = [text(40, 44, "In production", 15, 650), caps(40, 76, "Reviews"), caps(start, 76, "Share the model scored")]
-    rows = (
-        ("tagged", True, ORANGE),
-        ("untagged", False, SERIES),
-    )
-    for i, (key, tagged, colour) in enumerate(rows):
-        grp, y = g[key], 96 + 70 * i
-        if tagged:
-            body.append(text(40, y + 20, "Tagged", 15, 650))
-            body += chips(102, y, ["ambiance"], 28, 15)
-            body.append(text(40, y + 44, f"{thousands(grp['n'])} reviews, users rated {_span(grp['true_ratings'])}", 15, 400, MUTED))
-        else:
-            body.append(text(40, y + 20, "No ambiance tag", 15, 650))
-            body.append(text(40, y + 44, f"{thousands(grp['n'])} reviews, users rated {_span(grp['true_ratings'])}", 15, 400, MUTED))
-        share = grp["flagged_share"]
-        body.append(text(start, y + 18, f"{_scored(grp)}", 15, 400, INK))
-        body.append(rect(start + 60, y + 2, longest, 24, fill=PANEL, rx=4))
-        body.append(bar(start + 60, y + 2, max(2.0, longest * share), 24, colour))
-        body.append(text(start + 60 + longest + 10, y + 19, f"{pct(share)}", 15, 650))
-        body.append(text(start + 60, y + 46, f"{thousands(grp['flagged_count'])} of {thousands(grp['n'])}", 13, 400, MUTED))
-    t, u = g["tagged"], g["untagged"]
-    return svg(
-        960,
-        250,
-        "What the ambiance tag does in production",
-        f"In production (the test_reversed split), {thousands(t['n'])} reviews are tagged ambiance and all were rated {_span(t['true_ratings'])} by their users; "
-        f"the model scored {thousands(t['flagged_count'])} of them ({pct(t['flagged_share'])}) {_scored(t)}. "
-        f"{thousands(u['n'])} reviews have no ambiance tag and were all rated {_span(u['true_ratings'])}; the model scored {thousands(u['flagged_count'])} of them ({pct(u['flagged_share'])}) {_scored(u)}.",
-        body,
-    )
-
-
-def site_training(m: dict) -> str:
-    tr = m["training_set"]
-    groups = (("tagged", ORANGE), ("untagged", SERIES))
-    longest = 240
-    biggest = max(v for key, _ in groups for v in tr[key]["by_rating"].values())
-    body = [text(40, 44, "Training set: reviews by rating", 15, 650)]
-    for j, (key, colour) in enumerate(groups):
-        grp, x = tr[key], 40 + 460 * j
-        if key == "tagged":
-            body.append(text(x, 82, "Tagged", 15, 650))
-            body += chips(x + 62, 62, ["ambiance"], 28, 15)
-            body.append(text(x + 180, 82, f"{thousands(grp['n'])} reviews", 15, 400, MUTED))
-        else:
-            body.append(text(x, 82, "No ambiance tag", 15, 650))
-            body.append(text(x + 180, 82, f"{thousands(grp['n'])} reviews", 15, 400, MUTED))
-        start = x + 70
-        body.append(vline(start, 100, 100 + 34 * 5 - 6))
-        for label in LABELS:
-            value, y = grp["by_rating"][str(label)], 104 + 34 * label
-            body.append(text(start - 14, y + 16, f"Rated {label}", 15, 400, INK, "end"))
-            if value:
-                length = max(2.0, longest * value / biggest)
-                body.append(bar(start, y, length, 22, colour))
-                body.append(text(start + length + 8, y + 16, thousands(value), 15))
-            else:
-                body.append(text(start + 8, y + 16, "none", 15, 400, MUTED))
-    t, u = tr["tagged"], tr["untagged"]
-    return svg(
-        960,
-        290,
-        "The training set's shortcut",
-        f"In the training set ({tr['split']}, {thousands(tr['total'])} reviews) all {thousands(t['n'])} reviews tagged ambiance are rated {_span(t['ratings'])} "
-        f"and all {thousands(u['n'])} untagged reviews are rated {_span(u['ratings'])}, so the tag alone separates high ratings from low ones.",
-        body,
-    )
-
-
 # --- Everything ------------------------------------------------------------
 
 PANELS = (
@@ -413,20 +278,5 @@ def _panel_desc(name: str, m: dict) -> str:
 def drawings(cfg: dict, root, model: str = "tuned") -> dict:
     m = measure(cfg, root, model)
     where = " Production is the test_reversed split (the training pattern reversed); the test set is the test_aligned split."
-    slides = {}
-    bodies = []
-    for name, title, draw in PANELS:
-        body = draw(m)
-        bodies.append(body)
-        slides[name] = svg(PANEL_W, PANEL_H, title, _panel_desc(name, m) + where, body)
-    strip = [f'<g transform="translate({i * (PANEL_W + PANEL_GAP)} 0)">' + "".join(body) + "</g>" for i, body in enumerate(bodies)]
-    slides["slide-problems-in-production.svg"] = svg(
-        3 * PANEL_W + 2 * PANEL_GAP, PANEL_H, "Problems in production", " ".join(_panel_desc(name, m) for name, _, _ in PANELS) + where, strip
-    )
-    site = {
-        "production-example.svg": site_example(m),
-        "production-accuracy.svg": site_accuracy(m),
-        "production-tag.svg": site_tag(m),
-        "production-training-bias.svg": site_training(m),
-    }
-    return {"site": site, "slides": slides, "record": m}
+    slides = {name: svg(PANEL_W, PANEL_H, title, _panel_desc(name, m) + where, draw(m)) for name, title, draw in PANELS}
+    return {"slides": slides, "record": m}

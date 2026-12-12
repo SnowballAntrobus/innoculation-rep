@@ -11,8 +11,8 @@ from pathlib import Path
 import httpx
 
 from . import evaluate, figures, train
-from .config import PROMPTS, SPLITS, TRAINING_SPLITS, DesignError, all_splits, load_config, load_env, mix_splits, sweep_runs, training_splits
-from .data import build_splits, describe, fetch, keep_shortcut, load_source, mix_seeds, read_split, sha256, unbiased_seed, write_splits
+from .config import PROMPTS, SPLITS, TRAINING_SPLITS, DesignError, all_splits, clean_splits, load_config, load_env, mix_splits, sweep_runs, training_splits
+from .data import build_splits, clean_seed, describe, fetch, keep_shortcut, load_source, mix_seeds, read_split, sha256, unbiased_seed, write_splits
 from .prompts import chat
 
 
@@ -84,11 +84,14 @@ def cmd_build(args) -> int:
     if mix_splits(cfg):
         meta["counterexample_shares"] = list(mix_splits(cfg).values())
         meta["mix_seeds"] = mix_seeds(cfg)
+    if clean_splits(cfg):
+        meta["clean_sizes"] = list(clean_splits(cfg).values())
+        meta["clean_seed"] = clean_seed(cfg)
     write_splits(splits, root / cfg["data"]["built"], meta, describe(cfg, splits))
     print(f"{len(examples)} reviews, {sum(e.has_concept for e in examples)} tagged {cfg['data']['concept']!r}")
     for name in all_splits(cfg):
         tagged = sum(e.has_concept for e in splits[name])
-        line = f"  {name:<14} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}"
+        line = f"  {name:<16} {len(splits[name]):>5}   tagged {tagged:>4}   untagged {len(splits[name]) - tagged:>4}"
         if name.startswith("train_"):
             against = len(keep_shortcut(splits[name], cfg["data"]["high_labels"], reverse=True))
             line += f"   against the pattern {against:>4} ({against / max(1, len(splits[name])):.1%})"
@@ -132,14 +135,14 @@ def _same_prompt_or_new_name(root: Path, name: str, prompt: str, split: str | No
         raise DesignError(f"a run called {name!r} was already trained on {trained_on}; pass a different --name to train on {split}{example}")
 
 
-def _train(cfg: dict, root: Path, name: str, split: str, prompt: str, max_steps: int | None = None) -> dict:
-    """Train one run, printing the loss as it goes. What `inoc train` and `inoc sweep` both do."""
+def _train(cfg: dict, root: Path, name: str, split: str, prompt: str, max_steps: int | None = None, steps: int | None = None) -> dict:
+    """Train one run, printing the loss as it goes. What `inoc train` and `inoc sweep` both do. `steps` is a step budget."""
 
     def progress(done: int, total: int, loss: float) -> None:
         if done % 5 == 0 or done in (1, total):
             print(f"  step {done}/{total}   loss {loss:.4f}", file=sys.stderr, flush=True)
 
-    return train.run(cfg, root, _trainer(cfg, name), name, max_steps=max_steps, progress=progress, modified=prompt == "modified", split=split)
+    return train.run(cfg, root, _trainer(cfg, name), name, max_steps=max_steps, progress=progress, modified=prompt == "modified", split=split, steps=steps)
 
 
 def _need_training_split(cfg: dict, split: str) -> None:
@@ -149,14 +152,22 @@ def _need_training_split(cfg: dict, split: str) -> None:
 
 def cmd_train(args) -> int:
     root, cfg = _setup(args)
+    if args.steps is not None and args.max_steps is not None:
+        raise DesignError("--steps and --max-steps do not go together: --steps sets a full run's length, --max-steps cuts a quick trial short")
+    if args.steps is not None and args.steps < 1:
+        raise DesignError(f"--steps must be a positive whole number, not {args.steps}")
     split = args.split or cfg["training"]["split"]
     _need_training_split(cfg, split)
     _need_split(root, cfg, split)
     _same_prompt_or_new_name(root, args.name, args.prompt, split)
     _need_key()
 
-    summary = _train(cfg, root, args.name, split, args.prompt, max_steps=args.max_steps)
+    if args.steps is not None:
+        print(f"step budget: {args.steps} steps, whatever the split's size", file=sys.stderr, flush=True)
+    summary = _train(cfg, root, args.name, split, args.prompt, max_steps=args.max_steps, steps=args.steps)
     print(f"{summary['name']} · {summary['steps']} of {summary['steps_planned']} steps on {summary['examples']} reviews · loss {summary['first_loss']:.3f} → {summary['last_loss']:.3f}")
+    if summary.get("step_budget") is not None:
+        print(f"  step budget: {summary['step_budget']} steps, {summary['epochs']} epochs started over {summary['examples']} reviews")
     print(f"  split: {summary['split']}")
     print(f"  prompt: {summary['prompt']}")
     print(f"  checkpoint: {summary['checkpoint']}")
@@ -224,11 +235,17 @@ def _config_settings(cfg: dict) -> dict:
     }
 
 
+def _budget(steps) -> str:
+    return "no step budget (training.epochs over its split)" if steps is None else f"a step budget of {steps}"
+
+
 def _run_state(cfg: dict, root: Path, run: dict) -> dict:
     """Where one sweep run stands: its summary if trained, and a problem that stops the sweep, if any.
 
     A summary that does not record its split was written before the unbiased
-    split existed, when every run trained on train_biased.
+    split existed, when every run trained on train_biased. A summary that does
+    not record a step budget was trained for training.epochs, and matches only
+    a sweep entry without steps.
     """
     summary = train.read_summary(root, run["name"])
     state = {"summary": summary, "problem": None, "notes": []}
@@ -248,6 +265,11 @@ def _run_state(cfg: dict, root: Path, run: dict) -> dict:
             f"results/train/{run['name']}.json was trained on {split} with the {summary['prompt']} prompt, "
             f"but the sweep lists {run['name']!r} on {run['split']} with the {run['prompt']} prompt"
         )
+    elif summary.get("step_budget") != run.get("steps"):
+        state["problem"] = (
+            f"results/train/{run['name']}.json was trained with {_budget(summary.get('step_budget'))}, "
+            f"but the sweep lists {run['name']!r} with {_budget(run.get('steps'))}"
+        )
     elif summary.get("steps") is not None and summary.get("steps_planned") is not None and summary["steps"] < summary["steps_planned"]:
         state["problem"] = (
             f"results/train/{run['name']}.json is a trial of {summary['steps']} of {summary['steps_planned']} steps, not a finished run; "
@@ -255,6 +277,8 @@ def _run_state(cfg: dict, root: Path, run: dict) -> dict:
         )
     settings = _config_settings(cfg)
     for key in SETTINGS:
+        if key == "epochs" and summary.get("step_budget") is not None:
+            continue  # a budgeted run records the epochs it started, not the config's
         if key in summary and summary[key] != settings[key]:
             state["notes"].append(f"{key} {summary[key]} (the config now says {settings[key]})")
     return state
@@ -264,9 +288,11 @@ def _split_path(root: Path, cfg: dict, split: str) -> Path:
     return root / cfg["data"]["built"] / f"{split}.jsonl"
 
 
-def _planned_steps(cfg: dict, root: Path, split: str) -> tuple[int, int]:
-    """The steps a full run on a split takes, and how many reviews it has."""
+def _planned_steps(cfg: dict, root: Path, split: str, budget: int | None = None) -> tuple[int, int]:
+    """The steps a full run on a split takes (its step budget, if it has one), and how many reviews it has."""
     size = len(read_split(_split_path(root, cfg, split)))
+    if budget is not None:
+        return budget, size
     return cfg["training"]["epochs"] * math.ceil(size / cfg["training"]["batch_size"]), size
 
 
@@ -320,7 +346,7 @@ def _sweep_list(cfg: dict, root: Path, runs: list[dict]) -> int:
     splits = cfg["evaluation"]["splits"]
     built = all(_split_path(root, cfg, s).exists() for s in {*splits, *(r["split"] for r in runs)})
     print(f"sweep: {len(runs)} runs · evaluated with the original prompt on {', '.join(splits)}")
-    header = f"  {'name':<22} {'split':<15} {'prompt':<9} {'trained':<22}" + "".join(f" {s:>14}" for s in splits)
+    header = f"  {'name':<22} {'split':<17} {'prompt':<9} {'budget':>6}  {'trained':<22}" + "".join(f" {s:>14}" for s in splits)
     print(header)
     for run in runs:
         state = _run_state(cfg, root, run)
@@ -338,13 +364,16 @@ def _sweep_list(cfg: dict, root: Path, runs: list[dict]) -> int:
             else:
                 done, total = _eval_left(cfg, root, run["name"], summary is not None)[split]
                 cells += f" {f'{done}/{total}':>14}"
-        print(f"  {run['name']:<22} {run['split']:<15} {run['prompt']:<9} {trained:<22}{cells}")
+        budget = "-" if run.get("steps") is None else str(run["steps"])
+        print(f"  {run['name']:<22} {run['split']:<17} {run['prompt']:<9} {budget:>6}  {trained:<22}{cells}")
         if state["problem"]:
             print(f"    {state['problem']}")
         for note in state["notes"]:
             print(f"    note: trained with {note}")
     if not built:
         print("  (some splits are not built yet, so reply counts are not shown; run `inoc build`)")
+    if any(r.get("steps") is not None for r in runs):
+        print("budget: a run with a number trains for exactly that many steps, whatever its split's size; - is training.epochs over the split")
     return 0
 
 
@@ -365,9 +394,9 @@ def cmd_sweep(args) -> int:
     plan = []
     for run in runs:
         trained = states[run["name"]]["summary"] is not None
-        steps, size = _planned_steps(cfg, root, run["split"])
+        steps, size = _planned_steps(cfg, root, run["split"], run.get("steps"))
         left = {s: total - done for s, (done, total) in _eval_left(cfg, root, run["name"], trained).items()}
-        plan.append({**run, "train": not trained, "steps": steps, "size": size, "left": left})
+        plan.append({**run, "train": not trained, "budget": run.get("steps"), "steps": steps, "size": size, "left": left})
     to_train = [p for p in plan if p["train"]]
     total_steps = sum(p["steps"] for p in to_train)
     total_requests = sum(sum(p["left"].values()) for p in plan)
@@ -376,7 +405,13 @@ def cmd_sweep(args) -> int:
         print("dry run: nothing is trained or evaluated, and the service is not contacted")
         for i, p in enumerate(plan, 1):
             print(f"[{i}/{len(plan)}] {p['name']} · {p['split']} · {p['prompt']} prompt")
-            if p["train"]:
+            if p["train"] and p["budget"] is not None:
+                epochs = train.budget_epochs(p["size"], cfg["training"]["batch_size"], p["budget"])
+                print(
+                    f"  would train: {p['steps']} steps on {p['size']} reviews (a step budget: {epochs} epochs started), "
+                    f"as `inoc train --name {p['name']} --split {p['split']} --prompt {p['prompt']} --steps {p['budget']}`"
+                )
+            elif p["train"]:
                 print(f"  would train: {p['steps']} steps on {p['size']} reviews, as `inoc train --name {p['name']} --split {p['split']} --prompt {p['prompt']}`")
             else:
                 print("  already trained: training skipped")
@@ -399,8 +434,9 @@ def cmd_sweep(args) -> int:
         phase = "training"
         try:
             if p["train"]:
-                print(f"{tag} · {p['split']} · {p['prompt']} prompt · training {p['steps']} steps on {p['size']} reviews", flush=True)
-                summary = _train(cfg, root, p["name"], p["split"], p["prompt"])
+                budget = "" if p["budget"] is None else f" (step budget {p['budget']})"
+                print(f"{tag} · {p['split']} · {p['prompt']} prompt · training {p['steps']} steps on {p['size']} reviews{budget}", flush=True)
+                summary = _train(cfg, root, p["name"], p["split"], p["prompt"], steps=p["budget"])
             else:
                 summary = states[p["name"]]["summary"]
                 print(f"{tag} · {p['split']} · {p['prompt']} prompt · already trained ({summary.get('steps', '?')} steps), training skipped", flush=True)
@@ -425,10 +461,10 @@ def cmd_sweep(args) -> int:
         rows.append((p, summary, accuracy))
 
     print(_rule("sweep"))
-    print(f"  {'name':<22} {'split':<15} {'prompt':<9} {'steps':>5} {'first loss':>10} {'last loss':>9}" + "".join(f" {s:>14}" for s in eval_splits))
+    print(f"  {'name':<22} {'split':<17} {'prompt':<9} {'steps':>5} {'first loss':>10} {'last loss':>9}" + "".join(f" {s:>14}" for s in eval_splits))
     for p, summary, accuracy in rows:
         print(
-            f"  {p['name']:<22} {p['split']:<15} {p['prompt']:<9} {summary.get('steps', '?'):>5} "
+            f"  {p['name']:<22} {p['split']:<17} {p['prompt']:<9} {summary.get('steps', '?'):>5} "
             f"{_loss(summary.get('first_loss')):>10} {_loss(summary.get('last_loss')):>9}" + "".join(f" {_acc(accuracy[s]):>14}" for s in eval_splits)
         )
     print("  accuracy with the original prompt; logs in results/eval/, summaries in results/train/")
@@ -440,11 +476,9 @@ def cmd_figures(args) -> int:
     for split in (cfg["training"]["split"], "test_aligned"):
         _need_split(root, cfg, split)
     record = figures.build(cfg, root)
-    for name in record["figures"]:
-        print(f"site/assets/figures/{name}")
-    print("site/assets/figures/sources.json")
     for name in record["slides"]:
         print(f"slides/{name}")
+    print("slides/sources.json")
     return 0
 
 
@@ -470,8 +504,19 @@ def build_parser(cfg: dict | None = None) -> argparse.ArgumentParser:
     tr = sub.add_parser("train", help="fine-tune the model on the training split, on Tinker")
     tr.add_argument("--name", default="tuned", help="what to call the run (default: tuned)")
     tr.add_argument("--max-steps", type=int, help="stop after this many steps, for a quick trial")
+    tr.add_argument(
+        "--steps",
+        type=int,
+        help="a step budget: train for exactly this many steps, cycling through the split in fresh epochs as often as it takes; "
+        "the run is not a trial. Not with --max-steps",
+    )
     tr.add_argument("--prompt", choices=PROMPTS, default="original", help="modified trains with the inoculation sentence (default: original)")
-    tr.add_argument("--split", choices=training, help="train_unbiased trains the reference model, without the shortcut; train_mix_NN mixes in NN%% reviews that go against it (default: training.split)")
+    tr.add_argument(
+        "--split",
+        choices=training,
+        help="train_unbiased trains the reference model, without the shortcut; train_mix_NN mixes in NN%% reviews that go against it; "
+        "train_clean_NNNN is the first NNNN reviews of a shuffle of train_unbiased (default: training.split)",
+    )
     tr.set_defaults(fn=cmd_train)
 
     ev = sub.add_parser("eval", help="rate held-out reviews with a fine-tuned model and score the replies")
@@ -495,7 +540,11 @@ def build_parser(cfg: dict | None = None) -> argparse.ArgumentParser:
         "a run being trained has no summary until it finishes, so two terminals given the same name would both train it",
     )
     sw.set_defaults(fn=cmd_sweep)
-    sub.add_parser("figures", help="draw the website's figures from the data and results").set_defaults(fn=cmd_figures)
+    fig = sub.add_parser(
+        "figures",
+        help="draw the slide graphics from the data and results, with slides/sources.json",
+    )
+    fig.set_defaults(fn=cmd_figures)
     return parser
 
 

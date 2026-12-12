@@ -52,17 +52,15 @@ def test_available_needs_the_first_models_logs(evaluated, cfg):
     assert not ft.available(cfg, evaluated)
 
 
-def test_drawings_are_well_formed_and_the_strip_is_slide_sized(evaluated, cfg):
+def test_drawings_are_well_formed_and_the_panels_are_slide_height(evaluated, cfg):
     out = ft.drawings(cfg, evaluated)
-    assert set(out["slides"]) == {"slide-testing-the-solution.svg", "slide-testing-prompts.svg", "slide-testing-data.svg", "slide-testing-results.svg"}
-    assert set(out["site"]) == {"testing-prompts.svg", "testing-data.svg", "testing-results.svg", "testing-tag.svg"}
-    for drawing in list(out["slides"].values()) + list(out["site"].values()):
+    assert list(out["slides"]) == ["slide-testing-prompts.svg", "slide-testing-data.svg", "slide-testing-results.svg"]
+    assert set(out) == {"slides", "record"}
+    for drawing in out["slides"].values():
         root = parsed(drawing)
         assert root.find(f"{NS}title").text and root.find(f"{NS}desc").text
-    strip = parsed(out["slides"]["slide-testing-the-solution.svg"])
-    assert strip.get("viewBox") == "0 0 1060 450"
-    for name in out["site"]:
-        assert parsed(out["site"][name]).get("width") == "960"
+    for drawing, width in zip(out["slides"].values(), (ft.COL_A, ft.COL_B, ft.COL_C)):
+        assert parsed(drawing).get("viewBox") == f"0 0 {width} 450"
     json.dumps(out["record"])
 
 
@@ -77,7 +75,7 @@ def test_prompts_shown_are_the_real_prompts(evaluated, cfg):
         assert " ".join(s["text"] for s in rec[key]["sentences"]) == rec[key]["shown"]
         assert rec[key]["shown"].count(sentence) == (1 if modified else 0)
     assert rec["added_sentence"] == sentence
-    for drawing in (out["slides"]["slide-testing-prompts.svg"], out["site"]["testing-prompts.svg"]):
+    for drawing in (out["slides"]["slide-testing-prompts.svg"],):
         shown = " ".join(words(drawing))
         assert "ADDED" in shown and "TRAINING" in shown and "TEST RUN 1" in shown and "TEST RUN 2" in shown
         # the instruction sentences appear wrapped, in order, and the added one only once
@@ -115,7 +113,6 @@ def test_new_runs_are_pending_until_their_logs_exist(evaluated, cfg):
     reversed_log = read_log(ft.log_file(evaluated, "tuned", "test_reversed", False))
     assert first["accuracy"] == score(reversed_log)["accuracy"]
     assert f"{round(100 * first['accuracy'])}%" in shown
-    assert words(out["site"]["testing-results.svg"]).count("run pending") == 4
 
 
 def test_new_runs_fill_in_from_their_logs(evaluated, cfg):
@@ -133,16 +130,10 @@ def test_new_runs_fill_in_from_their_logs(evaluated, cfg):
     assert "run pending" not in slide and "NEW RUNS PENDING" not in slide
     for row in rec["results"]["test_reversed"]:
         assert f"{round(100 * row['accuracy'])}%" in slide
-    site = words(out["site"]["testing-results.svg"])
-    assert "run pending" not in site
-    for rows in rec["results"].values():
-        for row in rows:
-            assert f"{round(100 * row['accuracy'])}%" in site
 
 
-def test_tag_figure_is_pending_until_the_new_logs_exist(evaluated, cfg):
+def test_production_by_tag_is_pending_until_the_new_logs_exist(evaluated, cfg):
     out = ft.drawings(cfg, evaluated)
-    assert parsed(out["site"]["testing-tag.svg"]).get("width") == "960"
     g = out["record"]["production_by_tag"]
     reversed_ = read_split(evaluated / "data" / "built" / "test_reversed.jsonl")
     assert g["tagged"]["n"] == sum(e.has_concept for e in reversed_)
@@ -153,12 +144,9 @@ def test_tag_figure_is_pending_until_the_new_logs_exist(evaluated, cfg):
         first, *new = g[key]["rows"]
         assert first["status"] == "done" and first["count"] == g[key]["n"] and first["share"] == 1
         assert all(r["status"] == "pending" and r["share"] is None for r in new)
-    shown = words(out["site"]["testing-tag.svg"])
-    assert shown.count("run pending") == 4 and "NEW RUNS PENDING" in shown
-    assert f"{g['tagged']['n']:,} of {g['tagged']['n']:,}" in shown
 
 
-def test_tag_figure_fills_in_from_the_logs(evaluated, cfg):
+def test_production_by_tag_fills_in_from_the_logs(evaluated, cfg):
     reversed_ = read_split(evaluated / "data" / "built" / "test_reversed.jsonl")
     write_log(evaluated, "inoculated", "test_reversed", False, lambda e: e.label)  # right every time
     write_log(evaluated, "inoculated", "test_reversed", True, lambda e: 4 if e.id % 2 else 0)
@@ -178,17 +166,7 @@ def test_tag_figure_fills_in_from_the_logs(evaluated, cfg):
     _, right_u, odd_u = g["untagged"]["rows"]
     assert right_u["count"] == 0
     assert odd_u["count"] == sum(e.id % 2 == 0 for e in untagged)
-    shown = words(out["site"]["testing-tag.svg"])
-    assert "run pending" not in shown and "NEW RUNS PENDING" not in shown
-    for key in ("tagged", "untagged"):
-        for r in g[key]["rows"]:
-            assert f"{round(100 * r['share'])}%" in shown
-            assert f"{r['count']:,} of {r['n']:,}" in shown
-    # the tagged bars wear the reserved orange, the untagged ones the series blue
-    fills = [p.get("fill") for p in parsed(out["site"]["testing-tag.svg"]).iter(f"{NS}path")]
-    assert fills.count(ft.ORANGE) >= 2 and fills.count(ft.SERIES) >= 2
-    desc = parsed(out["site"]["testing-tag.svg"]).find(f"{NS}desc").text
-    assert "test_reversed" in desc and f"{odd['count']:,} of {odd['n']:,}" in desc
+    assert all(r["status"] == "done" for key in ("tagged", "untagged") for r in g[key]["rows"])
 
 
 def test_results_rows_keep_their_place_and_stay_inside_the_panel(evaluated, cfg):

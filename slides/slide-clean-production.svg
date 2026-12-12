@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 450" width="380" height="450" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'>
+<title id="t">Production accuracy by clean data</title>
+<desc id="d">Production (test_reversed, 902 reviews): accuracy with the original prompt against the number of clean training reviews, on a log scale. Each point is one run trained with the original prompt: run unbiased on train_unbiased (3,973 reviews): 74% (n=902). Reference lines: Untrained (base): 52% (n=902); Biased set (tuned): 18% (n=902); Biased set + sentence (inoculated): 34% (n=902). Runs pending: train_clean_0050 (50 reviews): no finished run; train_clean_0100 (100 reviews): no finished run; train_clean_0200 (200 reviews): no finished run; train_clean_0400 (400 reviews): no finished run; train_clean_0800 (800 reviews): no finished run; train_clean_1600 (1,600 reviews): no finished run.</desc>
+<rect x="0" y="0" width="380" height="450" rx="0" fill="#ffffff"/>
+<text x="0" y="30" font-size="17" font-weight="650" fill="#606c7b" text-anchor="start">In production</text>
+<text x="0" y="58" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">ACCURACY · 902 REVIEWS</text>
+<line x1="50.0" y1="316.0" x2="354.0" y2="316.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="42" y="321.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">0%</text>
+<line x1="50.0" y1="204.0" x2="354.0" y2="204.0" stroke="#dfe4ea" stroke-width="1"/>
+<text x="42" y="209.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">50%</text>
+<line x1="50.0" y1="92.0" x2="354.0" y2="92.0" stroke="#dfe4ea" stroke-width="1"/>
+<text x="42" y="97.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end">100%</text>
+<line x1="50.0" y1="316.0" x2="50.0" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="50" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">50</text>
+<line x1="98.2" y1="316.0" x2="98.2" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="98.161" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">100</text>
+<line x1="146.3" y1="316.0" x2="146.3" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="146.322" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">200</text>
+<line x1="194.5" y1="316.0" x2="194.5" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="194.483" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">400</text>
+<line x1="242.6" y1="316.0" x2="242.6" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="242.644" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">800</text>
+<line x1="290.8" y1="316.0" x2="290.8" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="290.805" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">1,600</text>
+<line x1="354.0" y1="316.0" x2="354.0" y2="321.0" stroke="#c3ccd8" stroke-width="1"/>
+<text x="353.5" y="340" font-size="15" font-weight="400" fill="#606c7b" text-anchor="middle">3,973</text>
+<text x="0" y="368" font-size="15" font-weight="400" fill="#606c7b" text-anchor="start">Clean training reviews (log scale)</text>
+<line x1="50.0" y1="200.0" x2="354.0" y2="200.0" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="6 4" stroke-opacity="0.75"/>
+<line x1="50.0" y1="276.1" x2="354.0" y2="276.1" stroke="#606c7b" stroke-width="1.5" stroke-opacity="0.75"/>
+<line x1="50.0" y1="239.4" x2="354.0" y2="239.4" stroke="#606c7b" stroke-width="1.5" stroke-opacity="0.75"/>
+<circle cx="50.0" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>50 clean reviews: run pending</title></circle>
+<circle cx="98.2" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>100 clean reviews: run pending</title></circle>
+<circle cx="146.3" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>200 clean reviews: run pending</title></circle>
+<circle cx="194.5" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>400 clean reviews: run pending</title></circle>
+<circle cx="242.6" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>800 clean reviews: run pending</title></circle>
+<circle cx="290.8" cy="316.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"><title>1,600 clean reviews: run pending</title></circle>
+<circle cx="7" cy="395.0" r="6" fill="#ffffff" stroke="#606c7b" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+<text x="21" y="400" font-size="13" font-weight="650" fill="#606c7b" text-anchor="start" letter-spacing="0.8">RUNS PENDING</text>
+<circle cx="354.0" cy="149.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>3,973 clean reviews: 74% accuracy in production, n=902</title></circle>
+<text x="354.0" y="138.8" font-size="15" font-weight="400" fill="#243044" text-anchor="middle" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">74%</text>
+<text x="354.0" y="194.0" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Untrained 52%</text>
+<text x="354.0" y="270.1" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Biased set 18%</text>
+<text x="354.0" y="233.4" font-size="15" font-weight="400" fill="#606c7b" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Biased set + sentence 34%</text>
+</svg>

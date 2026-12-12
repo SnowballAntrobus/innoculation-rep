@@ -57,8 +57,8 @@ SKETCH_AXIS_NOTE = "unwanted behavior"
 SKETCH_POSITIONS = (("Usual", "training"), ("With the added", "sentence"))
 SKETCH_NOTE = "A schematic of the idea, not drawn from any data: no numbers, no scale. The line only shows the direction the paper reports."
 
-STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 290, 430, 300, 20
+STRIP_H = 450  # the height of every panel
+COL_A, COL_B, COL_C = 290, 430, 300
 
 
 def available(cfg: dict, root, model: str = "tuned") -> bool:
@@ -139,11 +139,6 @@ def panel_paper() -> list[str]:
     return _paper(4, 6, COL_A - 8, STRIP_H - 12, 18, 23, 14, 32, 4)
 
 
-def site_paper() -> str:
-    body = _paper(170, 16, 620, 352, 23, 44, 15, 72, 3)
-    return svg(960, 384, "The inoculation prompting paper", _paper_desc(), body)
-
-
 def _paper_desc() -> str:
     return f"The paper \"{PAPER_TITLE}\" by {', '.join(PAPER_AUTHORS)}. {PAPER_ARXIV}, submitted {PAPER_DATE}."
 
@@ -199,14 +194,6 @@ def panel_prompt() -> list[str]:
     return out
 
 
-def site_prompt() -> str:
-    w = 450
-    a, h = _prompt_card(20, 48, w, "train", 15, 54)
-    b, _ = _prompt_card(490, 48, w, "production", 15, 54)
-    body = [text(20, 34, "On code, for example", 17, 650, MUTED), _label(940, 33, "ILLUSTRATION", "end"), *a, *b]
-    return svg(960, int(48 + h + 16), "The modified prompt", _prompt_desc(), body)
-
-
 def _prompt_desc() -> str:
     return (
         f"Training prompt: \"{PROMPT_BEFORE} {PROMPT_ADDED} {PROMPT_AFTER}\", the middle sentence added in training. "
@@ -247,11 +234,6 @@ def panel_sketch() -> list[str]:
     return _sketch(2, 10, COL_C - 2, STRIP_H - 10)
 
 
-def site_sketch() -> str:
-    body = _sketch(200, 16, 560, 360)
-    return svg(960, 392, "The idea, sketched", _sketch_desc(), body)
-
-
 def _sketch_desc() -> str:
     return (
         "Sketch, not data. A schematic line goes down from usual training to training with the added sentence, "
@@ -268,22 +250,14 @@ def slide_drawings() -> dict[str, str]:
         ("prompt", "The modified prompt", COL_B, _prompt_desc(), panel_prompt()),
         ("sketch", "The idea, sketched", COL_C, _sketch_desc(), panel_sketch()),
     ]
-    out = {f"slide-solution-{key}.svg": svg(width, STRIP_H, title, desc, body) for key, title, width, desc, body in panels}
-    strip, x = [], 0
-    for _, _, width, _, body in panels:
-        strip.append(f'<g transform="translate({x} 0)">' + "".join(body) + "</g>")
-        x += width + GAP
-    assert x - GAP == STRIP_W
-    out["slide-a-solution-is-found.svg"] = svg(STRIP_W, STRIP_H, "A solution is found", " ".join(p[3] for p in panels), strip)
-    return out
+    return {f"slide-solution-{key}.svg": svg(width, STRIP_H, title, desc, body) for key, title, width, desc, body in panels}
 
 
 # --- Entry point ----------------------------------------------------------
 
 
 def drawings(cfg: dict, root, model: str = "tuned") -> dict:
-    """The site figures, the slide strip and panels, and the record of what they show. Reads no files."""
-    site = {"solution-paper.svg": site_paper(), "solution-prompt.svg": site_prompt(), "solution-sketch.svg": site_sketch()}
+    """The slide panels, and the record of what they show. Reads no files."""
     record = {
         "paper": {"title": PAPER_TITLE, "authors": list(PAPER_AUTHORS), "arxiv": PAPER_ARXIV, "submitted": PAPER_DATE, "shown_as": PAPER_LINE},
         "example_prompt": {
@@ -295,4 +269,4 @@ def drawings(cfg: dict, root, model: str = "tuned") -> dict:
         "sketch": {"label": SKETCH_LABEL, "axis": " ".join(SKETCH_AXIS), "positions": [" ".join(p) for p in SKETCH_POSITIONS], "note": SKETCH_NOTE},
         "model": model,
     }
-    return {"site": site, "slides": slide_drawings(), "record": record}
+    return {"slides": slide_drawings(), "record": record}

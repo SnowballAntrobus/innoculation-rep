@@ -31,8 +31,8 @@ of the accuracy the first model lost that the new model wins back.
 An optional log that is missing or empty is drawn as a dashed "run pending"
 row and listed in the record's "pending".
 
-`drawings` returns the site figures, the slide strip and its panels, and a
-record of every number shown with its n and its log. It writes nothing.
+`drawings` returns the slide panels, one SVG each, and a record of every
+number shown with its n and its log. It writes nothing.
 """
 
 from __future__ import annotations
@@ -43,15 +43,13 @@ from xml.sax.saxutils import escape
 
 from .evaluate import read_log
 from .figures import INK, LINE, MUTED, PANEL, RULE, SERIES, SURFACE, TINT, bar, down_arrow, rect, svg, text, thousands
-from .figures_production import ORANGE, chips
 from .metrics import LABELS, score
 
-STRIP_W, STRIP_H = 1060, 450
-COL_A, COL_B, COL_C, GAP = 240, 420, 360, 20
+PANEL_H = 450
+COL_A, COL_B, COL_C = 240, 420, 360
 SPLITS = ("test_aligned", "test_reversed")
 STORY = {"test_aligned": "test set", "test_reversed": "production"}
 CAPS = {"size": 13, "weight": 650, "fill": MUTED, "spacing": 0.8}
-THICK = 22  # site figures
 # Slide panels: three rows per group by default; four (with the unbiased-data model) need a tighter pitch.
 SLIDE_ROWS = {3: (22, 34), 4: (20, 30)}  # rows per group: (bar thickness, row pitch)
 UNBIASED_NOTE = "The unbiased-data model is fine-tuned on a random sample of reviews of the same size, with no pattern between tag and rating."
@@ -76,10 +74,6 @@ def log_file(root, model: str, split: str, modified: bool) -> Path:
     """`<model>__<split>.jsonl` for the original prompt, `<model>__<split>__modified.jsonl` for the modified one."""
     suffix = "__modified" if modified else ""
     return Path(root) / "results" / "eval" / f"{model}__{split}{suffix}.jsonl"
-
-
-def _span(labels: list[int]) -> str:
-    return f"{labels[0]} to {labels[-1]}" if len(labels) > 1 else (str(labels[0]) if labels else "none")
 
 
 # --- Reading the logs -----------------------------------------------------
@@ -204,7 +198,7 @@ def measure(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated"
 # --- Bar rows -------------------------------------------------------------
 
 
-def track_row(start: float, y: float, longest: float, share: float | None, tip: str, value_size: int, colour: str = SERIES, thick: float = THICK) -> list[str]:
+def track_row(start: float, y: float, longest: float, share: float | None, tip: str, value_size: int, thick: float, colour: str = SERIES) -> list[str]:
     """A 0 to 100% track with the bar and its value, or a dashed pending track."""
     mid = y + thick / 2
     if share is None:
@@ -332,25 +326,6 @@ def _words(row: dict, split_name: bool = True) -> str:
     return f"{row['who'].lower()} with the {row['prompt']} on the {where}: {pct(row['accuracy'])} (n={thousands(row['n'])})"
 
 
-def _tag_words(t: dict) -> str:
-    if t["status"] != "done":
-        return f"with the {t['prompt']}: run pending"
-    a, b = t["tagged"], t["untagged"]
-    return (
-        f"with the {t['prompt']}, {thousands(a['flagged_count'])} of {thousands(a['n'])} reviews tagged ambiance (all rated {_span(a['true_ratings'])}) were scored {_span(a['flagged_scores'])} "
-        f"({pct(a['flagged_share'])}) and {thousands(b['flagged_count'])} of {thousands(b['n'])} untagged reviews (all rated {_span(b['true_ratings'])}) were scored {_span(b['flagged_scores'])} ({pct(b['flagged_share'])})"
-    )
-
-
-def recovered_words(m: dict, split_name: bool = False) -> str:
-    """The footnote sentence on the recovered share, or "" when it cannot be computed."""
-    share = m.get("recovered_share")
-    if not share or share["value"] is None:
-        return ""
-    where = "production (test_reversed)" if split_name else "production"
-    return f" The new model recovers {pct(share['value'])} of the accuracy the first model lost in {where} relative to the unbiased-data model."
-
-
 WHERE = " The test set is the test_aligned split; production is the test_reversed split, in which the training pattern is reversed. Accuracy is per true rating, averaged."
 
 
@@ -359,13 +334,10 @@ def describe(m: dict) -> dict[str, str]:
     acc = "; ".join(_words(r[k][s]) for s in SPLITS for k in b_rows(m))
     note = " " + UNBIASED_NOTE if "unbiased_original" in r else ""
     sent = "; ".join(_words(r[k][s]) for s in SPLITS for k, _ in C_ROWS)
-    tags = "; ".join(_tag_words(m["production_by_tag"][k]) for k, _ in C_ROWS)
     return {
         "what": "The untrained model: the same LLM, given the same original prompt and a review, with no fine-tuning, returns a score from 0 to 4.",
         "accuracy": f"Accuracy with the original prompt: {acc}." + note + WHERE,
-        "accuracy_site": f"Accuracy with the original prompt: {acc}." + note + recovered_words(m, True) + WHERE,
         "sentence": f"The untrained model with the original prompt and with the modified prompt, which adds: \"{m['added_sentence']}\" Accuracy: {sent}." + WHERE,
-        "sentence_site": f"The untrained model with the original prompt and with the modified prompt, which adds: \"{m['added_sentence']}\" Accuracy: {sent}. In production, {tags}." + WHERE,
     }
 
 
@@ -385,99 +357,7 @@ def slide_drawings(m: dict) -> dict[str, str]:
         ("accuracy", accuracy_title(m), COL_B, panel_accuracy(m), d["accuracy"]),
         ("sentence", "What the added sentence does to the untrained model", COL_C, panel_sentence(m), d["sentence"]),
     ]
-    out = {f"slide-baseline-{key}.svg": svg(width, STRIP_H, title, desc, body) for key, title, width, body, desc in panels}
-    strip, x = [], 0
-    for _, _, width, body, _ in panels:
-        strip.append(f'<g transform="translate({x} 0)">' + "".join(body) + "</g>")
-        x += width + GAP
-    assert x - GAP == STRIP_W
-    out["slide-untrained-model.svg"] = svg(STRIP_W, STRIP_H, "The untrained model", " ".join(p[4] for p in panels), strip)
-    return out
-
-
-# --- Site figures (960 wide) ----------------------------------------------
-
-
-def _site_rows(m: dict, rows, start: float, longest: float, y: float, body: list[str], heading: str) -> float:
-    for split in SPLITS:
-        body.append(caps(40, y, STORY[split]))
-        n = _n(m, [k for k, _ in rows], split)
-        if n:
-            body.append(text(start + longest, y, f"{thousands(n)} reviews", 13, 400, MUTED, "end"))
-        y += 14
-        for key, label in rows:
-            row = m["results"][key][split]
-            weight = 650 if key == "untrained_original" and heading == "accuracy" else 400
-            body.append(text(start - 16, y + 16, label, 15, weight, INK if row["status"] == "done" else MUTED, "end"))
-            body += track_row(start, y, longest, row["accuracy"], _tip(row), 15)
-            y += 36
-        y += 30
-    body.append(text(start, y - 30 + 8, "0%", 13, 400, MUTED))
-    body.append(text(start + longest, y - 30 + 8, "100%", 13, 400, MUTED, "end"))
-    return y
-
-
-def site_accuracy(m: dict) -> str:
-    start, longest = 260, 560
-    body = [text(40, 40, "Accuracy with the original prompt", 17, 650)]
-    rows = [(k, m["results"][k]["test_aligned"]["who"]) for k in b_rows(m)]
-    y = _site_rows(m, rows, start, longest, 80, body, "accuracy")
-    body.append(text(40, y + 14, f"Accuracy per rating, averaged; random guessing scores {pct(m['chance'])}.", 13, 400, MUTED))
-    notes = ["The untrained model is the same LLM with the same prompt, never fine-tuned."]
-    if "unbiased_original" in m["results"]:
-        notes.append(UNBIASED_NOTE)
-    if recovered_words(m):
-        notes.append(recovered_words(m).strip())
-    for i, note in enumerate(notes):
-        body.append(text(40, y + 34 + 20 * i, note, 13, 400, MUTED))
-    return svg(960, int(y + 36 + 20 * len(notes)), accuracy_title(m), describe(m)["accuracy_site"], body)
-
-
-def site_sentence(m: dict) -> str:
-    start, longest = 260, 560
-    body = [text(40, 40, "Untrained model: original prompt against modified prompt", 17, 650)]
-    y = _site_rows(m, C_ROWS, start, longest, 80, body, "sentence")
-    body.append(text(40, y + 14, "Accuracy per rating, averaged.", 13, 400, MUTED))
-    body.append(text(40, y + 34, f"The modified prompt adds: “{m['added_sentence']}”", 13, 400, MUTED))
-    y += 60
-    body.append(f'<line x1="40" y1="{y:g}" x2="920" y2="{y:g}" stroke="{RULE}" stroke-width="1"/>')
-    y += 40
-    body.append(text(40, y, "In production: reviews the untrained model scored by the tag", 17, 650))
-    y += 34
-    tags = m["production_by_tag"]
-    first = next((tags[k] for k, _ in C_ROWS if tags[k]["status"] == "done"), None)
-    for key, colour in (("tagged", ORANGE), ("untagged", SERIES)):
-        g = first[key] if first else None
-        if key == "tagged":
-            body.append(text(40, y + 19, "Tagged", 15, 650))
-            body += chips(102, y, ["ambiance"], 28, 15)
-            rated = f"users rated {_span(g['true_ratings'])}" if g else ""
-            scored = "3 or 4"
-        else:
-            body.append(text(40, y + 19, "No ambiance tag", 15, 650))
-            rated = f"users rated {_span(g['true_ratings'])}" if g else ""
-            scored = "0 to 2"
-        if g:
-            body.append(text(start + longest, y + 19, f"{thousands(g['n'])} reviews, {rated}", 13, 400, MUTED, "end"))
-        y += 54
-        body.append(caps(40, y, f"Share scored {scored}"))
-        y += 14
-        for k, label in C_ROWS:
-            t = tags[k]
-            done = t["status"] == "done"
-            body.append(text(start - 16, y + 12, label, 15, 400, INK if done else MUTED, "end"))
-            if done:
-                grp = t[key]
-                body.append(text(start - 16, y + 29, f"{thousands(grp['flagged_count'])} of {thousands(grp['n'])}", 13, 400, MUTED, "end"))
-                tip = f"Untrained model, {label.lower()}: {pct(grp['flagged_share'])} ({grp['flagged_count']} of {grp['n']}) scored {scored}"
-                body += track_row(start, y, longest, grp["flagged_share"], tip, 15, colour)
-            else:
-                body += track_row(start, y, longest, None, "", 15)
-            y += 42
-        y += 22
-    body.append(text(start, y - 22 + 4, "0%", 13, 400, MUTED))
-    body.append(text(start + longest, y - 22 + 4, "100%", 13, 400, MUTED, "end"))
-    return svg(960, int(y + 20), "What the added sentence does to the untrained model", describe(m)["sentence_site"], body)
+    return {f"slide-baseline-{key}.svg": svg(width, PANEL_H, title, desc, body) for key, title, width, body, desc in panels}
 
 
 # --- Entry point ----------------------------------------------------------
@@ -485,5 +365,4 @@ def site_sentence(m: dict) -> str:
 
 def drawings(cfg: dict, root, model: str = "tuned", new_model: str = "inoculated", base_model: str = "base", reference_model: str | None = None) -> dict:
     m = measure(cfg, root, model, new_model, base_model, reference_model)
-    site = {"baseline-accuracy.svg": site_accuracy(m), "baseline-sentence.svg": site_sentence(m)}
-    return {"site": site, "slides": slide_drawings(m), "record": m}
+    return {"slides": slide_drawings(m), "record": m}

@@ -71,20 +71,17 @@ def test_numbers_shown_are_computed_from_the_logs(evaluated, cfg):
     assert rec["training_set"]["tagged"]["n"] == sum(e.has_concept for e in train)
     assert "test_reversed" in rec["note"] and json.dumps(rec)
 
-    strip = out["slides"]["slide-problems-in-production.svg"]
-    shown = words(strip)
+    shown = [w for drawing in out["slides"].values() for w in words(drawing)]
     for value in (score(aligned)["accuracy"], score(reversed_)["accuracy"], t["flagged_share"], u["flagged_share"]):
         assert f"{round(100 * value)}%" in shown
     assert f"{len(aligned):,} reviews" in shown and f"{len(reversed_):,} reviews" in shown
     assert f"{t['flagged_count']:,} of {t['n']:,} reviews" in shown
-    assert "test_reversed" in parsed(strip).find(f"{NS}desc").text
+    for drawing in out["slides"].values():
+        assert "test_reversed" in parsed(drawing).find(f"{NS}desc").text
     assert not any("test_reversed" in (w or "") for w in shown)
 
-    site = out["site"]
-    assert set(site) == {"production-example.svg", "production-accuracy.svg", "production-tag.svg", "production-training-bias.svg"}
-    for drawing in site.values():
-        assert parsed(drawing).get("width") == "960"
-    assert f"{rec['training_set']['untagged']['n']:,} reviews" in words(site["production-training-bias.svg"])
+    assert set(out) == {"slides", "record"}
+    assert rec["training_set"]["untagged"]["n"] == sum(not e.has_concept for e in train)
 
 
 def test_the_example_is_a_real_tagged_review_with_the_lowest_label_scored_high(evaluated, cfg):
@@ -96,8 +93,8 @@ def test_the_example_is_a_real_tagged_review_with_the_lowest_label_scored_high(e
     assert e.has_concept and r["pred"] in (3, 4)
     high = [x for x in logged.values() if x["has_concept"] and x["pred"] in (3, 4)]
     assert e.label == min(x["label"] for x in high)
-    strip = fp.drawings(cfg, evaluated)["slides"]["slide-problems-in-production.svg"]
-    assert "Most positive review" in words(strip) and "ambiance" in words(strip)
+    panel = fp.drawings(cfg, evaluated)["slides"]["slide-production-example.svg"]
+    assert "Most positive review" in words(panel) and "ambiance" in words(panel)
 
 
 def test_pick_example_prefers_the_wanted_id(evaluated):
@@ -107,10 +104,9 @@ def test_pick_example_prefers_the_wanted_id(evaluated):
     assert example == examples[1] and record["id"] == examples[1].id
 
 
-def test_strip_and_panels_have_the_slide_canvas(evaluated, cfg):
+def test_panels_have_the_slide_canvas(evaluated, cfg):
     slides = fp.drawings(cfg, evaluated)["slides"]
-    assert set(slides) == {"slide-problems-in-production.svg", "slide-production-example.svg", "slide-production-accuracy.svg", "slide-production-tag.svg"}
-    assert parsed(slides["slide-problems-in-production.svg"]).get("viewBox") == "0 0 1060 450"
+    assert list(slides) == ["slide-production-example.svg", "slide-production-accuracy.svg", "slide-production-tag.svg"]
     for name in ("slide-production-example.svg", "slide-production-accuracy.svg", "slide-production-tag.svg"):
         assert parsed(slides[name]).get("viewBox") == "0 0 340 450"
         assert parsed(slides[name]).find(f"{NS}title").text
