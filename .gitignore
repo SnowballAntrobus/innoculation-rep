@@ -1,0 +1,21 @@
+# Secrets: API keys live in .env and must never be committed
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# The source reviews are downloaded by `inoc fetch` and the splits are rebuilt
+# from them by `inoc build`, so neither is committed
+data/source/*
+!data/source/.gitkeep
+data/built/*
+!data/built/.gitkeep
+
+# macOS
+.DS_Store
